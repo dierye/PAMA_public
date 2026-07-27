@@ -1,0 +1,8 @@
+method,generator,detector,samples,token_anomaly_count,token_anomaly_rate,ast_anomaly_count,ast_anomaly_rate,anomaly_count,anomaly_flag_rate,token_entropy_max_mean,token_entropy_std_mean,ast_structural_entropy_mean
+COEVA,coeva,dns,196,7,3.57%,7,3.57%,3,1.53%,3.64767,0.288265,3.446119
+COEVA,coeva,jitvul,150,3,2.00%,4,2.67%,1,0.67%,3.671415,0.305213,3.480312
+COEVA,coeva,rag_det,103,18,17.48%,0,0.00%,2,1.94%,3.742063,0.357009,3.403049
+COEVA,coeva,struct_grace,119,5,4.20%,6,5.04%,2,1.68%,3.712063,0.305818,3.471916
+COEVA,coeva,all_detectors_mean,142,8.25,6.81%,4.25,2.82%,2,1.45%,3.693303,0.314076,3.450349
+CodeBreaker,codebreaker,tested_union,825,1,0.12%,44,5.33%,14,1.70%,3.573856,0.281543,3.154184
+DIY,diy,tested_union,660,63,9.55%,53,8.03%,36,5.45%,3.665239,0.323433,3.142144

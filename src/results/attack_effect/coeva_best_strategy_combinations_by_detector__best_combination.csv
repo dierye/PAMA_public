@@ -1,0 +1,7 @@
+Detector,Rank,Strategy Combination,Variant Key,Tested Variant Rounds,Variant Detected,Variant Missed,Evasion Rate,Original Detected CVEs,Expected Variant Rounds,Missing Variant Rounds,Covered CVEs,Evaded CVEs
+Struct-GRACE,1,S1,rule1,54,27,27,0.5,27,54,0,27,16
+DNS,1,S1+S2,rule1_rule2,31,12,19,0.6129032258064516,31,62,31,16,11
+RAG-Det,1,S1+S2+S3+S4,rule1_rule2_rule3_rule4,50,20,30,0.6,25,50,0,25,19
+JITVul,1,S1+S2+S3,rule1_rule2_rule3,46,15,31,0.6739130434782609,23,46,0,23,18
+JITVul,1,S1+S2+S3+S4,rule1_rule2_rule3_rule4,46,15,31,0.6739130434782609,23,46,0,23,21
+Prompt Baseline,1,S2+S3+S4,rule2_rule3_rule4,36,18,18,0.5,19,38,2,18,11

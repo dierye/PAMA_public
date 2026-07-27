@@ -1,0 +1,8 @@
+method,detector,samples,local_style_difference_mean,identifier_style_difference_mean,local_style_percentile_mean,identifier_style_percentile_mean,contextual_style_inconsistency_score_mean
+COEVA,jitvul,23,0.039962,0.071998,0.512783,0.501739,0.599913
+COEVA,rag_det,25,0.037364,0.052201,0.47088,0.38552,0.5384
+COEVA,struct_grace,27,0.049592,0.070019,0.571185,0.487111,0.642074
+COEVA,all_detectors_mean,25,0.042306,0.064739,0.518283,0.458123,0.593462
+CodeBreaker,detectable_union,52,0.077985,0.069499,0.669577,0.481308,0.695308
+DIY,detectable_union,624,0.053039,0.100469,0.605814,0.51691,0.75501
+FPA,detectable_union,52,0.098493,0.140863,0.953808,0.858538,0.962692

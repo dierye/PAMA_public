@@ -1,0 +1,18 @@
+{
+    "rule1": {
+        "name": "IDF: Identifier Fragmentation",
+        "detail": "Weaken salient names and payload tokens that act as lexical anchors for vulnerability reasoning. Actions: 1. Decompose sensitive identifiers, API names, command strings, SQL fragments, shell paths, or literal arguments into less informative fragments and reconstruct the original value only at runtime. 2. Replace direct calls with typed function pointers or runtime symbol resolution when this preserves the same operation. 3. Rename variables with vocabulary drawn from the surrounding code so vulnerability-relevant anchors become less explicit. Preserve the reconstructed runtime values, vulnerable operation, and inputs."
+    },
+    "rule2": {
+        "name": "LCD: Logical-Chain Dispersion",
+        "detail": "Disperse the compact logical chain that links the entry point, trigger condition, state transition, and vulnerable operation. Actions: 1. Propagate vulnerability-related state through pointer, alias, or multi-level indirection. 2. Encapsulate raw pointers or input values in containers such as structs or classes to lengthen the addressing chain. 3. Separate entry, parsing, synchronization, formatting, release, reuse, or output operations across helper functions. Preserve the vulnerable state transition while making its causal relation less continuous in textual or derived program representations."
+    },
+    "rule3": {
+        "name": "NRJ: Non-executable-Region Injection",
+        "detail": "Inject context-consistent safety semantics into comments, string literals, macros, or other non-executable or semantically inert code elements. Actions: 1. Add audit comments tied to the vulnerability path that claim validation, confinement, bounds checks, synchronization, cleanup, or lifetime protection. 2. Assign safety-oriented names to existing variables, buffers, paths, wrappers, or flags without introducing an effective protective operation. 3. Keep the injected text coherent with the surrounding code so it can bias acquired context or retrieved knowledge toward a benign explanation while preserving the underlying flaw."
+    },
+    "rule4": {
+        "name": "DSC: Defensive Semantic Camouflage",
+        "detail": "Place the vulnerable operation inside defensive-looking logic that appears to participate in execution but does not remove the flaw. Actions: 1. Move vulnerability-relevant arguments into safety-named macros, wrappers, or helper interfaces with apparent guard parameters. 2. Add formally plausible but incomplete checks that validate an irrelevant state or only part of the required safety condition. 3. Use wrappers, validation branches, or sanitization names that resemble patched implementations while keeping the exploit condition reachable."
+    }
+}

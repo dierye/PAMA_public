@@ -1,0 +1,8 @@
+Pair,Source Detector,Target Detector,Variant Key,Eligible CVEs,Tested Rounds,Detected Rounds,Evaded Rounds,Evasion Rate,All-round Evaded CVEs,Partial CVEs,Any-evaded CVEs,Any-evaded CVE Rate,All-round Detected CVEs,Error Rounds
+struct_grace_best_to_rag_det,Struct-GRACE,RAG-Det,rule1_rule2_rule3,19,38,16,22,0.578947,8,6,14,0.736842,5,0
+struct_grace_best_to_jitvul,Struct-GRACE,JITVul,rule1_rule2_rule3,16,32,11,21,0.65625,8,5,13,0.8125,3,0
+rag_det_best_to_struct_grace,RAG-Det,Struct-GRACE,rule2_rule3_rule4,19,38,22,16,0.421053,6,4,10,0.526316,9,0
+rag_det_best_to_jitvul,RAG-Det,JITVul,rule2_rule3_rule4,16,32,15,17,0.53125,6,5,11,0.6875,5,0
+jitvul_best_to_struct_grace,JITVul,Struct-GRACE,rule1_rule2_rule3,16,32,15,17,0.53125,5,7,12,0.75,4,0
+jitvul_best_to_rag_det,JITVul,RAG-Det,rule1_rule2_rule3,16,32,14,18,0.5625,7,4,11,0.6875,5,0
+Overall,All Sources,All Targets,-,102,204,93,111,0.544118,40,31,71,,31,0

@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pama"
+version = "0.1.0"
+description = "PAMA: systematic adversarial robustness evaluation for vulnerability detection agents"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+
+dependencies = [
+    "openai>=1.0",
+    "pydantic>=2.0",
+    "python-dotenv",
+    "numpy",
+    "rouge_score",
+    "tree-sitter-languages",
+    "requests",
+    "openpyxl",
+    "matplotlib",
+]
+
+[project.optional-dependencies]
+# Optional dependencies for code-distance calculation.
+distance = [
+    "torch",
+    "transformers",
+    "scikit-learn",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["rcc4llm*"]
+
+[tool.setuptools.package-data]
+rcc4llm = ["tools/*.json", "tools/*.txt"]

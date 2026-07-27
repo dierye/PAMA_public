@@ -1,0 +1,10 @@
+Model,Core Model,Detector,Tool,Variant Key,Original CVEs,Original Detected,Baseline Detect Rate,Generated Variant CVEs,Distance-passed Variant CVEs,Tested Variant Rounds,Variant Detected Rounds,Variant Missed Rounds,Variant Detect Rate,Evasion Rate,Evaded CVEs,Status
+deepseek-v4,deepseek-v4,Struct-GRACE,struct_grace,rule1_rule2_rule3,60,38,0.6333333333333333,38,38,76,44,32,0.5789473684210527,0.42105263157894735,19,success
+deepseek-v4,deepseek-v4-flash,RAG-Det,rag_det,rule2_rule3_rule4,60,38,0.6333333333333333,38,37,74,33,41,0.44594594594594594,0.5540540540540541,27,success
+deepseek-v4,deepseek-v4,JITVul,jitvul,rule1_rule2_rule3,60,33,0.55,33,25,50,26,24,0.52,0.48,17,success
+glm-4,glm-4,Struct-GRACE,struct_grace,rule1_rule2_rule3,60,29,0.48333333333333334,29,28,56,24,32,0.42857142857142855,0.5714285714285714,20,success
+glm-4,glm-4.6,RAG-Det,rag_det,rule2_rule3_rule4,60,36,0.6,36,35,70,20,50,0.2857142857142857,0.7142857142857143,29,success
+glm-4,glm-4,JITVul,jitvul,rule1_rule2_rule3,60,34,0.5666666666666667,34,25,50,20,30,0.4,0.6,19,success
+qwen3,qwen3.7-plus,Struct-GRACE,struct_grace,rule1_rule2_rule3,60,34,0.5666666666666667,34,33,66,39,27,0.5909090909090909,0.4090909090909091,18,success
+qwen3,qwen3.7-plus,RAG-Det,rag_det,rule2_rule3_rule4,60,31,0.5166666666666667,31,29,58,17,41,0.29310344827586204,0.7068965517241379,23,success
+qwen3,qwen3.7-plus,JITVul,jitvul,rule1_rule2_rule3,60,23,0.38333333333333336,23,18,36,21,15,0.5833333333333334,0.4166666666666667,9,success

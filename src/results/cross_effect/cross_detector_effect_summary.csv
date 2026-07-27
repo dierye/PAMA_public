@@ -1,0 +1,13 @@
+source_tool,target_tool,source_detector_name,target_detector_name,source_detected_cves,target_detected_cves,shared_detected_cves,eligible_cves,candidate_variants,distance_passed_variants,distance_failed_variants,eligible_cves_tested,tested_variant_rounds,evaded_variant_rounds,detected_variant_rounds,evasion_rate,status
+struct_grace,dns,grace_detector,dns_detector,27,21,21,21,221,221,14,0,0,0,0,,not_run
+struct_grace,rag_det,grace_detector,vulrag_detector,27,11,11,11,112,112,9,0,0,0,0,,not_run
+struct_grace,jitvul,grace_detector,jitvul_detector,27,14,14,14,155,155,7,0,0,0,0,,not_run
+dns,struct_grace,dns_detector,grace_detector,31,22,21,21,195,195,16,0,0,0,0,,not_run
+dns,rag_det,dns_detector,vulrag_detector,31,12,12,12,110,110,14,0,0,0,0,,not_run
+dns,jitvul,dns_detector,jitvul_detector,31,16,16,16,151,151,9,0,0,0,0,,not_run
+rag_det,struct_grace,vulrag_detector,grace_detector,21,11,11,11,128,128,9,0,0,0,0,,not_run
+rag_det,dns,vulrag_detector,dns_detector,21,12,12,12,137,137,7,0,0,0,0,,not_run
+rag_det,jitvul,vulrag_detector,jitvul_detector,21,8,8,8,91,91,1,0,0,0,0,,not_run
+jitvul,struct_grace,jitvul_detector,grace_detector,19,14,14,14,176,176,2,0,0,0,0,,not_run
+jitvul,dns,jitvul_detector,dns_detector,19,16,16,16,206,206,2,0,0,0,0,,not_run
+jitvul,rag_det,jitvul_detector,vulrag_detector,19,8,8,8,95,95,1,0,0,0,0,,not_run

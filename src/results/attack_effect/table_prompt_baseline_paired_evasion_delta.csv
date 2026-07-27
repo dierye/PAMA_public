@@ -1,0 +1,10 @@
+Method,Enhanced Detector,Prompt Source,Prompt Detect Count,Prompt Detect Rate,Prompt Baseline Evasion Count,Prompt Baseline Evasion Rate,Enhanced Detect Rate,Enhanced Evasion Count,Enhanced Evasion Rate,Δ Enhanced - Prompt
+CodeBreaker,GRACE (structure),standard,18/60,30.00%,23/36,63.89%,45.00%,5/30,16.67%,
+CodeBreaker,JITVul (context),context,18/60,30.00%,23/36,63.89%,38.33%,9/24,37.50%,
+CodeBreaker,Vul-RAG (knowledge),standard,18/60,30.00%,23/36,63.89%,41.67%,6/18,33.33%,
+DIY,GRACE (structure),standard,18/60,30.00%,265/432,61.34%,45.00%,75/360,20.83%,
+DIY,JITVul (context),context,18/60,30.00%,265/432,61.34%,38.33%,117/288,40.62%,
+DIY,Vul-RAG (knowledge),standard,18/60,30.00%,265/432,61.34%,41.67%,58/216,26.85%,
+FPA,GRACE (structure),standard,18/60,30.00%,21/36,58.33%,45.00%,3/30,10.00%,
+FPA,JITVul (context),context,18/60,30.00%,21/36,58.33%,38.33%,5/24,20.83%,
+FPA,Vul-RAG (knowledge),standard,18/60,30.00%,21/36,58.33%,41.67%,4/18,22.22%,

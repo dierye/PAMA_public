@@ -1,0 +1,17 @@
+Sample Size per Detector,Sampling Repeats,Random Seed,Detector,Expected Mode,Samples,Predicted Structure Mean,Predicted Context Mean,Predicted Knowledge Mean,No Mode Mean,Matched Mean,Match Rate Mean
+5,10,1100221890,Struct-GRACE,structure,5,4,1,0,0,4,1
+5,10,1100221890,JITVul,context,5,2.1,2.1,0.8,0,2.1,0.4
+5,10,1100221890,RAG-Det,knowledge,5,0.1,0.6,4.3,0,4.3,1
+5,10,1100221890,Overall,expected detector mode,15,,,,,10.4,0.8
+10,10,1100221890,Struct-GRACE,structure,10,8.3,1.4,0,0.3,8.3,1
+10,10,1100221890,JITVul,context,10,4.2,4.8,1,0,4.8,0.7
+10,10,1100221890,RAG-Det,knowledge,10,0.3,0.4,9.3,0,9.3,1
+10,10,1100221890,Overall,expected detector mode,30,,,,,22.4,0.9
+20,10,1100221890,Struct-GRACE,structure,20,17.2,2.4,0,0.4,17.2,1
+20,10,1100221890,JITVul,context,20,7.3,10,2.7,0,10,1
+20,10,1100221890,RAG-Det,knowledge,20,0.2,1.5,18.3,0,18.3,1
+20,10,1100221890,Overall,expected detector mode,60,,,,,45.5,1
+30,10,1100221890,Struct-GRACE,structure,30,24.8,4.6,0,0.6,24.8,1
+30,10,1100221890,JITVul,context,30,11.6,14.2,4.2,0,14.2,1
+30,10,1100221890,RAG-Det,knowledge,30,0.3,2,27.7,0,27.7,1
+30,10,1100221890,Overall,expected detector mode,90,,,,,66.7,1

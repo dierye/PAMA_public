@@ -1,0 +1,8 @@
+Method,Detector,Avg Tested Variants,No Validation Evasion Rate,Syntax Check Filtered Variants,Syntax Check Evasion Rate,Distance Check Filtered Variants,Distance Check Evasion Rate,Retention Check Filtered Variants,Retention Check Evasion Rate,Manual Review Filtered Variants,Manual Review Filtered Rate,All Checks Filtered Variants,All Checks Evasion Rate
+COEVA,Struct-GRACE,405,0.3593,18,0.3568,70,0.2975,2,0.3556,20,0.0494,88,0.2951
+COEVA,RAG-Det,375,0.5227,8,0.5173,54,0.44,5,0.516,13,0.0347,60,0.436
+COEVA,JITVul,345,0.5638,15,0.5551,127,0.3348,2,0.5594,17,0.0493,139,0.3261
+CodeBreaker,All Enhanced Detectors (Avg.),300,0.3399,21.33,0.3243,24,0.3192,6.67,0.3296,28,0.0934,52,0.2933
+DIY,All Enhanced Detectors (Avg.),300,0.3419,35.33,0.3073,33.67,0.2723,35.67,0.2713,71,0.2367,63.33,0.2494
+FPA,All Enhanced Detectors (Avg.),300,0.3491,0,0.3491,27,0.3078,0,0.3491,0,0,27,0.3078
+COEVA,Avg.,375,0.4819,13.67,0.4764,83.67,0.3574,3,0.477,16.67,0.0444,95.67,0.3524

@@ -1,0 +1,4 @@
+Source Best Variant \ Target Detector,Struct-GRACE,RAG-Det,JITVul
+Struct-GRACE,,0.578947,0.65625
+RAG-Det,0.421053,,0.53125
+JITVul,0.53125,0.5625,

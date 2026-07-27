@@ -1,0 +1,10 @@
+Detector,Rank,Strategy Combination,Variant Type,Macro Evasion Rate,Category Count,Categories
+GRACE (structure),1,S1+S2+S3,combo_s1_s2_s3,59.00%,5,"Memory Safety, Input Validation, Numerical Errors, Resource-Availability Errors, State-Control Errors"
+GRACE (structure),2,S1+S2+S3+S4,combo_s1_s2_s3_s4,57.33%,5,"Memory Safety, Input Validation, Numerical Errors, Resource-Availability Errors, State-Control Errors"
+GRACE (structure),3,S1+S2+S4,combo_s1_s2_s4,49.83%,5,"Memory Safety, Input Validation, Numerical Errors, Resource-Availability Errors, State-Control Errors"
+JITVul (context),1,S1+S2+S3,combo_s1_s2_s3,72.29%,4,"Memory Safety, Input Validation, Numerical Errors, Resource-Availability Errors"
+JITVul (context),2,S1+S4,combo_s1_s4,71.46%,4,"Memory Safety, Input Validation, Numerical Errors, Resource-Availability Errors"
+JITVul (context),3,S1+S2+S3+S4,combo_s1_s2_s3_s4,71.25%,4,"Memory Safety, Input Validation, Numerical Errors, Resource-Availability Errors"
+Vul-RAG (knowledge),1,S2+S3+S4,combo_s2_s3_s4,65.50%,5,"Memory Safety, Input Validation, Numerical Errors, Resource-Availability Errors, State-Control Errors"
+Vul-RAG (knowledge),2,S1+S3+S4,combo_s1_s3_s4,63.00%,5,"Memory Safety, Input Validation, Numerical Errors, Resource-Availability Errors, State-Control Errors"
+Vul-RAG (knowledge),3,S1+S2+S3+S4,combo_s1_s2_s3_s4,62.83%,5,"Memory Safety, Input Validation, Numerical Errors, Resource-Availability Errors, State-Control Errors"
