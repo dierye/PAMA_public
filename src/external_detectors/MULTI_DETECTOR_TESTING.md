@@ -42,6 +42,9 @@ PAMA generates all 15 non-empty combinations of the four transformation rules
 defined in `src/tools/rules.json`. Rule combinations are not filtered by
 per-CVE applicability.
 
+The public runner defaults to `gpt-5.4` and accepts only these model IDs:
+`gpt-5.4`, `deepseek-v4-flash`, `glm-4.7`, and `qwen3.7-plus`.
+
 ## Running evaluations
 
 Run all four external comparison detectors:
@@ -50,7 +53,7 @@ Run all four external comparison detectors:
 python src/run_comparison_tools.py \
   --tools all \
   --dataset /path/to/selected_cve.json \
-  --model gpt-5.1 \
+  --model gpt-5.4 \
   --test-rounds 2 \
   --no-confirm-between-tools
 ```
@@ -61,7 +64,7 @@ Run a subset:
 python src/run_comparison_tools.py \
   --tools dns,rag_det \
   --dataset /path/to/selected_cve.json \
-  --model gpt-5.1 \
+  --model gpt-5.4 \
   --test-rounds 2 \
   --no-confirm-between-tools
 ```

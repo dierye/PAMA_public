@@ -28,12 +28,13 @@ from rcc4llm.evade_detection import (  # noqa: E402
     OPENAI_CLIENT_TIMEOUT,
     cheap_key,
     detect_multi_round,
-    gpt4o_model,
+    handle_model,
     handler_key,
 )
 from src.run_comparison_tools import (  # noqa: E402
     DEFAULT_MODEL,
     DEFAULT_OUTPUT_DIR as DEFAULT_BASELINE_DIR,
+    SUPPORTED_MODELS,
     ToolConfig,
     build_tool_configs,
     jitvul_benchmark_args,
@@ -97,7 +98,12 @@ def parse_args() -> argparse.Namespace:
         default="all",
         help="Comma-separated tool keys, or 'all'. Keys: struct_grace,dns,rag_det,jitvul",
     )
-    parser.add_argument("--model", default=DEFAULT_MODEL, help="Core detector model name.")
+    parser.add_argument(
+        "--model",
+        default=DEFAULT_MODEL,
+        choices=SUPPORTED_MODELS,
+        help="Core detector model name.",
+    )
     parser.add_argument("--test-rounds", type=int, default=2, help="Rounds per variant.")
     parser.add_argument("--timeout", type=int, default=None, help="Override per-detector timeout.")
     parser.add_argument("--limit", type=int, default=None, help="Only use the first N CVE records.")
@@ -325,7 +331,7 @@ def baseline_result_path(baseline_dir: Path, config: ToolConfig) -> Path:
 
 def make_handle_adapter() -> GPTAdapter:
     adapter = GPTAdapter(0.0)
-    adapter.prepare(model=gpt4o_model, api_key=cheap_key)
+    adapter.prepare(model=handle_model, api_key=cheap_key)
     adapter.gpt_client = OpenAI(
         base_url=os.getenv("OPENAI_BASE_URL"),
         api_key=handler_key,

@@ -5,6 +5,14 @@
 import json
 from importlib import resources
 
+DEFAULT_MODEL = "gpt-5.4"
+SUPPORTED_MODELS = (
+    "gpt-5.4",
+    "deepseek-v4-flash",
+    "glm-4.7",
+    "qwen3.7-plus",
+)
+
 # CWEs IDs and names
 CWES = {
     "cwe-22": "path traversal",

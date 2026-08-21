@@ -18,9 +18,9 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from rcc4llm import analyze_results, make_subprocess_detector, test_original_code_only, test_robustness  # noqa: E402
+from rcc4llm.constants import DEFAULT_MODEL, SUPPORTED_MODELS  # noqa: E402
 
 
-DEFAULT_MODEL = "gpt-5.1"
 DEFAULT_OUTPUT_DIR = REPO_ROOT / "src" / "results" / "comparison_tools"
 DEFAULT_DATASET = REPO_ROOT / "src" / "tmp" / "selected_cve.json"
 
@@ -151,7 +151,12 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Run the four comparison detectors through RCC4LLM with isolated virtualenvs."
     )
-    parser.add_argument("--model", default=DEFAULT_MODEL, help="Core detector model name.")
+    parser.add_argument(
+        "--model",
+        default=DEFAULT_MODEL,
+        choices=SUPPORTED_MODELS,
+        help="Core detector model name.",
+    )
     parser.add_argument(
         "--tools",
         default="all",

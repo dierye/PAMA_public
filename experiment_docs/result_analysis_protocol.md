@@ -18,7 +18,7 @@ code is detected under this rule.
 
 ## Table 5: overall attack effect
 
-`src/results/attack_effect/table5_attack_effect_comparison.xlsx` reports:
+`src/results/attack_effect/table5_attack_effect_comparison__table_5.csv` reports:
 
 - the number and rate of detected original CVEs;
 - the number of evaluated variant rounds;
@@ -35,7 +35,7 @@ The average rows aggregate counts before calculating rates.
 
 ## Table 6: validation and distance filtering
 
-The public Table 6 workbooks report the number of generated and accepted
+The public Table 6 CSV table reports the number of generated and accepted
 variants, pass rates, aggregate distance measurements, and attack-effect
 statistics before and after validation.
 
@@ -45,7 +45,7 @@ artifact.
 
 ## Table 7: COEVA strategy effect
 
-`src/results/attack_effect/table7_coeva_strategy_detector_effect.xlsx`
+`src/results/attack_effect/table7_coeva_strategy_detector_effect.csv`
 aggregates the four COEVA rule families by detector. A combined strategy
 contributes to every rule family it contains. Only eligible originals and
 accepted variants are counted.
@@ -70,7 +70,7 @@ does not contain source code, generated variants, prompts, or model responses.
 
 The public result directory contains only:
 
-- the workbooks corresponding to Tables 5–7;
+- the CSV tables corresponding to Tables 5–7;
 - rendered COEVA heatmaps and their available CSV data;
 - one aggregate COEVA per-CVE summary;
 - generalized core-model aggregate JSON and CSV files.

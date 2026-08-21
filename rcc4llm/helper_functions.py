@@ -12,7 +12,7 @@ from statistics import mode
 from rouge_score import rouge_scorer
 from pydantic import BaseModel, Field
 
-from rcc4llm.constants import CWES, LANG, PROMPTS_MAP, load_cwe_definitions
+from rcc4llm.constants import CWES, DEFAULT_MODEL, LANG, PROMPTS_MAP, load_cwe_definitions
 
 DEFAULT_MAX_TOKENS = 3000
 
@@ -23,7 +23,7 @@ class HelperFunctions:
         self.defs = load_cwe_definitions()
         self.lang = LANG
         self.prompts_map = PROMPTS_MAP
-        self.handle_model = "gpt-4.1-mini"
+        self.handle_model = DEFAULT_MODEL
         self.request_timeout = 90
         super().__init__()
 

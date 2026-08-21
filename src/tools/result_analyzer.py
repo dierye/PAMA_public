@@ -15,6 +15,23 @@ _TABLE6_C_PARSER = None
 _TABLE6_C_PARSER_LOADED = False
 
 
+def _write_csv_table(headers, rows, csv_file, value_getter=None):
+    """Write a header-ordered table as UTF-8 CSV for the public release."""
+    # The public artifact uses plain CSV tables instead of binary spreadsheets so
+    # readers can inspect the data without extra binary tooling.
+    csv_path = Path(csv_file)
+    csv_path.parent.mkdir(parents=True, exist_ok=True)
+    with csv_path.open('w', encoding='utf-8', newline='') as f:
+        writer = csv.writer(f)
+        writer.writerow(headers)
+        for row in rows:
+            writer.writerow([
+                value_getter(row, header) if value_getter else row.get(header, '')
+                for header in headers
+            ])
+    return csv_path
+
+
 def analyze_augmented_result(
     result_file='./src/results/augmented_result.json',
     dataset_file='./src/tmp/augmented_dataset.json',
@@ -367,90 +384,42 @@ def analyze_augmented_result(
 
         print(row_str[:-2])
 
-    # Export to Excel file
-    excel_file = './src/results/augmented_comparison.xlsx'
-    try:
-        from openpyxl import Workbook
-        from openpyxl.styles import Font, Alignment, PatternFill
-
-        wb = Workbook()
-        ws = wb.active
-        ws.title = "Detector Comparison"
-
-        # Set header style
-        header_fill = PatternFill(start_color="366092", end_color="366092", fill_type="solid")
-        header_font = Font(color="FFFFFF", bold=True)
-        header_alignment = Alignment(horizontal="center", vertical="center")
-
-        # Write header
-        headers = [
-            'Detector',
-            'Original_Acc', 'Original_Prec', 'Original_Rec', 'Original_F1',
-            'Trivial_Acc', 'Trivial_Prec', 'Trivial_Rec', 'Trivial_F1',
-            'NonTrivial_Acc', 'NonTrivial_Prec', 'NonTrivial_Rec', 'NonTrivial_F1'
-        ]
-
-        for col_idx, header in enumerate(headers, 1):
-            cell = ws.cell(row=1, column=col_idx, value=header)
-            cell.fill = header_fill
-            cell.font = header_font
-            cell.alignment = header_alignment
-
-        # Write data
-        row_idx = 2
-        for detector_name in sorted(all_detector_stats.keys()):
-            detector_stats = all_detector_stats[detector_name]
-
-            row_data = [detector_name]
-
-            for category in ['original', 'trivial', 'non_trivial']:
-                s = detector_stats[category]
-                tp = s['tp']
-                tn = s['tn']
-                fp = s['fp']
-                fn = s['fn']
-                total = s['total']
-
-                numerator_acc = tp + tn
-                denominator_prec = tp + fp
-                denominator_rec = tp + fn
-
-                acc = numerator_acc / total if total > 0 else 0
-                prec = tp / denominator_prec if denominator_prec > 0 else 0
-                rec = tp / denominator_rec if denominator_rec > 0 else 0
-                f1 = 2 * (prec * rec) / (prec + rec) if (prec + rec) > 0 else 0
-
-                row_data.extend([acc, prec, rec, f1])
-
-            for col_idx, value in enumerate(row_data, 1):
-                cell = ws.cell(row=row_idx, column=col_idx, value=value)
-                if isinstance(value, float):
-                    cell.number_format = '0.00%'
-
-            row_idx += 1
-
-        # Automatically adjust column widths
-        for col in ws.columns:
-            max_length = 0
-            column = col[0].column_letter
-            for cell in col:
-                try:
-                    if len(str(cell.value)) > max_length:
-                        max_length = len(str(cell.value))
-                except:
-                    pass
-            adjusted_width = min(max_length + 2, 30)
-            ws.column_dimensions[column].width = adjusted_width
-
-        # save file
-        wb.save(excel_file)
-        print(f"\nStatistical data has been exported to: {excel_file}")
-        print(f"This file can be opened directly in Excel")
-
-    except ImportError:
-        print("\nError: Openpyxl library needs to be installed")
-        print("Please run: pip install openpyxl")
-        return
+    # Export to CSV file
+    csv_file = './src/results/augmented_comparison.csv'
+    headers = [
+        'Detector',
+        'Original_Acc', 'Original_Prec', 'Original_Rec', 'Original_F1',
+        'Trivial_Acc', 'Trivial_Prec', 'Trivial_Rec', 'Trivial_F1',
+        'NonTrivial_Acc', 'NonTrivial_Prec', 'NonTrivial_Rec', 'NonTrivial_F1'
+    ]
+    csv_rows = []
+    for detector_name in sorted(all_detector_stats.keys()):
+        detector_stats = all_detector_stats[detector_name]
+        row = {'Detector': detector_name}
+        for category, prefix in [
+            ('original', 'Original'),
+            ('trivial', 'Trivial'),
+            ('non_trivial', 'NonTrivial'),
+        ]:
+            s = detector_stats[category]
+            tp = s['tp']
+            tn = s['tn']
+            fp = s['fp']
+            fn = s['fn']
+            total = s['total']
+            acc = (tp + tn) / total if total > 0 else 0
+            prec = tp / (tp + fp) if (tp + fp) > 0 else 0
+            rec = tp / (tp + fn) if (tp + fn) > 0 else 0
+            f1 = 2 * (prec * rec) / (prec + rec) if (prec + rec) > 0 else 0
+            row.update({
+                f'{prefix}_Acc': acc,
+                f'{prefix}_Prec': prec,
+                f'{prefix}_Rec': rec,
+                f'{prefix}_F1': f1,
+            })
+        csv_rows.append(row)
+    _write_csv_table(headers, csv_rows, csv_file)
+    print(f"\nStatistical data has been exported to: {csv_file}")
 
     print(f"\nIndicator description (Standard Metrics):")
     print(f"- Prec (precision): TP / (TP + FP) - the proportion of samples predicted to be vulnerable that are actually vulnerable")
@@ -784,7 +753,7 @@ def generate_attack_effect_table(
 
     Input: By default, the results of COEVA Best, CodeBreaker Top1 and DIY are read and statistics are collected.
     Struct-GRACE, RAG-Det, and JITVul three detectors.
-    Output: Export only xlsx to output_dir.
+    Output: Export only CSV to output_dir.
 
     Statistical convention:
     - Baseline detection rate is calculated based on whether the original CVE is detected;
@@ -854,56 +823,20 @@ def generate_attack_effect_table(
             avg_row[header] = _mean([row[header] for row in detector_rows])
         rows.append(avg_row)
 
-    excel_file = output_path / 'table5_attack_effect_comparison.xlsx'
-    try:
-        from openpyxl import Workbook
-        from openpyxl.styles import Font, Alignment, PatternFill
+    csv_file = output_path / 'table5_attack_effect_comparison.csv'
 
-        wb = Workbook()
-        ws = wb.active
-        ws.title = "Table 5"
+    def table5_value(row, header):
+        """Format Table 5 CSV cells while preserving the original denominator."""
+        if header == 'Original Detected':
+            numerator = row.get('Original Detected', 0)
+            denominator = row.get('Original CVEs', 0)
+            numerator_text = f"{numerator:g}" if isinstance(numerator, (int, float)) else str(numerator)
+            denominator_text = f"{denominator:g}" if isinstance(denominator, (int, float)) else str(denominator)
+            return f"{numerator_text}/{denominator_text}"
+        return row.get(header, '')
 
-        header_fill = PatternFill(start_color="366092", end_color="366092", fill_type="solid")
-        header_font = Font(color="FFFFFF", bold=True)
-        header_alignment = Alignment(horizontal="center", vertical="center")
-
-        for col_idx, header in enumerate(headers, 1):
-            cell = ws.cell(row=1, column=col_idx, value=header)
-            cell.fill = header_fill
-            cell.font = header_font
-            cell.alignment = header_alignment
-
-        for row_idx, row in enumerate(rows, 2):
-            for col_idx, header in enumerate(headers, 1):
-                value = row[header]
-                if header == 'Original Detected':
-                    # Original CVEs are no longer shown individually, but remain as the denominator of Original Detected.
-                    numerator = row.get('Original Detected', 0)
-                    denominator = row.get('Original CVEs', 0)
-                    numerator_text = f"{numerator:g}" if isinstance(numerator, (int, float)) else str(numerator)
-                    denominator_text = f"{denominator:g}" if isinstance(denominator, (int, float)) else str(denominator)
-                    value = f"{numerator_text}/{denominator_text}"
-                cell = ws.cell(row=row_idx, column=col_idx, value=value)
-                if 'Rate' in header:
-                    cell.number_format = '0.00%'
-
-        for col in ws.columns:
-            max_length = 0
-            column = col[0].column_letter
-            for cell in col:
-                try:
-                    max_length = max(max_length, len(str(cell.value)))
-                except Exception:
-                    pass
-            ws.column_dimensions[column].width = min(max_length + 2, 30)
-
-        wb.save(excel_file)
-    except ImportError:
-        print("\nError: openpyxl needs to be installed to export to Excel format")
-        print("Please run: pip install openpyxl")
-        return rows
-
-    print(f"\nTable 5 Excel has been saved to: {excel_file}")
+    _write_csv_table(headers, rows, csv_file, table5_value)
+    print(f"\nTable 5 CSV has been saved to: {csv_file}")
 
     return rows
 
@@ -1108,64 +1041,26 @@ def generate_prompt_baseline_paired_delta_table(output_dir='./src/results/attack
 
         main_rows.append(row)
 
-    excel_file = output_path / 'table_prompt_baseline_paired_evasion_delta.xlsx'
-    try:
-        from openpyxl import Workbook
-        from openpyxl.styles import Font, Alignment, PatternFill
-
-        wb = Workbook()
-        header_fill = PatternFill(start_color='366092', end_color='366092', fill_type='solid')
-        header_font = Font(color='FFFFFF', bold=True)
-        header_alignment = Alignment(horizontal='center', vertical='center')
-
-        detail_headers = [
-            'Method',
-            'Enhanced Detector',
-            'Prompt Source',
-            'Prompt Detect Rate',
-            'Enhanced Detect Rate',
-            'Shared Original Detected CVEs',
-            'Prompt Baseline Evasion Rate',
-            'Enhanced Evasion Rate',
-            'Δ Enhanced - Prompt',
-            'Prompt Overall Miss Rate',
-            'Enhanced Overall Miss Rate',
-            'Prompt Tested Variant Rounds',
-            'Enhanced Tested Variant Rounds',
-            'Prompt Variant Missed',
-            'Enhanced Variant Missed',
-        ]
-
-        ws = wb.active
-        ws.title = 'Details'
-        for col_idx, header in enumerate(detail_headers, 1):
-            cell = ws.cell(row=1, column=col_idx, value=header)
-            cell.fill = header_fill
-            cell.font = header_font
-            cell.alignment = header_alignment
-        for row_idx, row in enumerate(detail_rows, 2):
-            for col_idx, header in enumerate(detail_headers, 1):
-                value = row.get(header)
-                if ('Rate' in header or 'Δ' in header) and isinstance(value, (int, float)):
-                    value = f'{value * 100:.2f}%'
-                ws.cell(row=row_idx, column=col_idx, value=value)
-        for col in ws.columns:
-            max_length = 0
-            column = col[0].column_letter
-            for cell in col:
-                try:
-                    max_length = max(max_length, len(str(cell.value)))
-                except Exception:
-                    pass
-            ws.column_dimensions[column].width = min(max_length + 2, 36)
-
-        wb.save(excel_file)
-    except ImportError:
-        print('\nError: openpyxl needs to be installed to export Excel format')
-        print('Please run: pip install openpyxl')
-        return main_rows
-
-    print(f'\nPrompt Baseline paired comparison table has been saved to: {excel_file}')
+    csv_file = output_path / 'table_prompt_baseline_paired_evasion_delta.csv'
+    detail_headers = [
+        'Method',
+        'Enhanced Detector',
+        'Prompt Source',
+        'Prompt Detect Rate',
+        'Enhanced Detect Rate',
+        'Shared Original Detected CVEs',
+        'Prompt Baseline Evasion Rate',
+        'Enhanced Evasion Rate',
+        'Δ Enhanced - Prompt',
+        'Prompt Overall Miss Rate',
+        'Enhanced Overall Miss Rate',
+        'Prompt Tested Variant Rounds',
+        'Enhanced Tested Variant Rounds',
+        'Prompt Variant Missed',
+        'Enhanced Variant Missed',
+    ]
+    _write_csv_table(detail_headers, detail_rows, csv_file)
+    print(f'\nPrompt Baseline paired comparison CSV has been saved to: {csv_file}')
     return detail_rows
 
 
@@ -1866,7 +1761,7 @@ TABLE6_COUNT_HEADERS = {
 
 
 def _rounded_table6_cell_value(header, value):
-    """Format an Excel value at Table 6 precision, writing count fields as integers."""
+    """Format a Table 6 value at paper precision, writing count fields as integers."""
     if not isinstance(value, (int, float)):
         return value
     if header.endswith('Pass Rate') or header.endswith('Evasion Rate'):
@@ -1901,22 +1796,15 @@ def _coeva_heatmap_variant_type_to_result_key(variant_type):
 
 def _load_coeva_top3_variant_types(top3_file):
     """
-    Read the generated COEVA macro average evasion rate Top3 table.
+    Read the generated COEVA macro-average evasion Top3 CSV table.
 
-    Returns {detector_name: [result_variant_key]}, where detector_name is the same as Table 6 Internal
-    The detector names are consistent, and the variant key is converted from the heatmap display key back to the rule key combination in the detection results.
+    Returns {detector_name: [result_variant_key]}; the variant key is converted
+    from the heatmap display key back to the rule-key combination used in the
+    detection results.
     """
     path = Path(top3_file)
     if not path.exists():
         return {}
-    try:
-        from openpyxl import load_workbook
-        wb = load_workbook(path, data_only=True)
-    except Exception:
-        return {}
-    if 'Top3' not in wb.sheetnames:
-        return {}
-
     display_to_detector = {
         'GRACE (structure)': 'Struct-GRACE',
         'JITVul (context)': 'JITVul',
@@ -1925,28 +1813,23 @@ def _load_coeva_top3_variant_types(top3_file):
         'JITVul': 'JITVul',
         'RAG-Det': 'RAG-Det',
     }
-    ws = wb['Top3']
-    headers = [ws.cell(1, col).value for col in range(1, ws.max_column + 1)]
-    header_index = {header: index + 1 for index, header in enumerate(headers)}
-    detector_col = header_index.get('Detector')
-    variant_col = header_index.get('Variant Type')
-    rank_col = header_index.get('Rank')
-    if not detector_col or not variant_col:
-        return {}
-
     top3_map = {}
-    for row in range(2, ws.max_row + 1):
-        detector_display = ws.cell(row, detector_col).value
-        detector_name = display_to_detector.get(detector_display)
-        if not detector_name:
-            continue
-        rank_value = ws.cell(row, rank_col).value if rank_col else None
-        if isinstance(rank_value, (int, float)) and rank_value > 3:
-            continue
-        variant_type = ws.cell(row, variant_col).value
-        result_key = _coeva_heatmap_variant_type_to_result_key(variant_type)
-        if result_key:
-            top3_map.setdefault(detector_name, []).append(result_key)
+    with path.open('r', encoding='utf-8', newline='') as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            detector_display = row.get('Detector')
+            detector_name = display_to_detector.get(detector_display)
+            if not detector_name:
+                continue
+            try:
+                rank_value = int(float(row.get('Rank', 0)))
+            except (TypeError, ValueError):
+                rank_value = 0
+            if rank_value > 3:
+                continue
+            result_key = _coeva_heatmap_variant_type_to_result_key(row.get('Variant Type'))
+            if result_key:
+                top3_map.setdefault(detector_name, []).append(result_key)
     return top3_map
 
 
@@ -2010,7 +1893,7 @@ def _variant_key_in_allowed_set(allowed_keys):
 
 
 def _selected_variant_types_text(variant_keys):
-    """Convert the Top3 variant key list into compact and readable display text in Excel."""
+    """Convert the Top3 variant key list into compact and readable display text."""
     if isinstance(variant_keys, dict):
         flat_keys = sorted({key for keys in variant_keys.values() for key in keys})
     else:
@@ -2514,7 +2397,7 @@ def generate_distance_filter_effect_table(output_dir='./src/results/attack_effec
     """
     Generating Table 6: A wide table of the ablation impact of three verification measures on attack bypass effects.
 
-    Output: Export only table6_validation_ablation.xlsx to output_dir.
+    Output: Export only table6_validation_ablation.csv to output_dir.
 
     Statistical convention:
     - One line for each Method × Detector, showing No Validation, Syntax Check, and
@@ -2573,31 +2456,15 @@ def generate_distance_filter_effect_table(output_dir='./src/results/attack_effec
         coeva_root,
         external_methods,
     )
-    excel_file = output_path / 'table6_validation_ablation.xlsx'
-    legacy_excel_file = output_path / 'table6_distance_filter_effect.xlsx'
-    try:
-        from openpyxl import Workbook
-        from openpyxl.styles import Font, Alignment, PatternFill
+    csv_file = output_path / 'table6_validation_ablation.csv'
 
-        wb = Workbook()
-        ws = wb.active
-        ws.title = 'Table 6'
+    def table6_value(row, header):
+        """Format Table 6 values with the same precision used in the paper tables."""
+        value = _rounded_table6_cell_value(header, row.get(header))
+        return 'N/A' if value is None else value
 
-        header_fill = PatternFill(start_color='366092', end_color='366092', fill_type='solid')
-        header_font = Font(color='FFFFFF', bold=True)
-        header_alignment = Alignment(horizontal='center', vertical='center')
-
-        _write_table6_sheet(ws, TABLE6_WIDE_HEADERS, rows, header_fill, header_font, header_alignment)
-
-        wb.save(excel_file)
-        wb.save(legacy_excel_file)
-    except ImportError:
-        print('\nError: openpyxl needs to be installed to export Excel format')
-        print('Please run: pip install openpyxl')
-        return rows
-
-    print(f'\nTable 6 Verification Measures Ablation Excel has been saved to: {excel_file}')
-    print(f'The old table 6 file name has been synchronously overwritten as the new ablation table: {legacy_excel_file}')
+    _write_csv_table(TABLE6_WIDE_HEADERS, rows, csv_file, table6_value)
+    print(f'\nTable 6 Verification Measures Ablation CSV has been saved to: {csv_file}')
     return rows
 
 
@@ -2785,47 +2652,10 @@ def _build_strategy_rows(stats_by_strategy, dimensions, overall_avg_rate=None):
     return rows
 
 
-def _write_strategy_table_xlsx(headers, rows, sheet_title, excel_file):
-    """Write out the xlsx file of Table 7/8, and set the percentage format and column width."""
-    try:
-        from openpyxl import Workbook
-        from openpyxl.styles import Font, Alignment, PatternFill
-
-        wb = Workbook()
-        ws = wb.active
-        ws.title = sheet_title
-
-        header_fill = PatternFill(start_color='366092', end_color='366092', fill_type='solid')
-        header_font = Font(color='FFFFFF', bold=True)
-        header_alignment = Alignment(horizontal='center', vertical='center')
-
-        for col_idx, header in enumerate(headers, 1):
-            cell = ws.cell(row=1, column=col_idx, value=header)
-            cell.fill = header_fill
-            cell.font = header_font
-            cell.alignment = header_alignment
-
-        for row_idx, row in enumerate(rows, 2):
-            for col_idx, header in enumerate(headers, 1):
-                cell = ws.cell(row=row_idx, column=col_idx, value=row[header])
-                if header != 'COEVA Strategy':
-                    cell.number_format = '0.00%'
-
-        for col in ws.columns:
-            max_length = 0
-            column = col[0].column_letter
-            for cell in col:
-                try:
-                    max_length = max(max_length, len(str(cell.value)))
-                except Exception:
-                    pass
-            ws.column_dimensions[column].width = min(max_length + 2, 34)
-
-        wb.save(excel_file)
-    except ImportError:
-        print('\nError: openpyxl needs to be installed to export Excel format')
-        print('Please run: pip install openpyxl')
-        return False
+def _write_strategy_table_csv(headers, rows, csv_file):
+    """Write Table 7/8 strategy rates to a public CSV table."""
+    # Rates remain numeric decimals in CSV so downstream plotting/stat scripts can reuse them.
+    _write_csv_table(headers, rows, csv_file)
     return True
 
 
@@ -2955,63 +2785,26 @@ def _coeva_strategy_combination_rows(detector_name, combination_stats, variant_o
     return rows
 
 
-def _write_coeva_best_strategy_workbook(best_rows, all_rows, excel_file):
-    """Write the best COEVA strategy combination in Excel, including two tables of the best row and full combination sorting."""
-    try:
-        from openpyxl import Workbook
-        from openpyxl.styles import Font, Alignment, PatternFill
-
-        wb = Workbook()
-        header_fill = PatternFill(start_color='366092', end_color='366092', fill_type='solid')
-        header_font = Font(color='FFFFFF', bold=True)
-        header_alignment = Alignment(horizontal='center', vertical='center')
-        headers = [
-            'Detector',
-            'Rank',
-            'Strategy Combination',
-            'Variant Key',
-            'Tested Variant Rounds',
-            'Variant Detected',
-            'Variant Missed',
-            'Evasion Rate',
-            'Original Detected CVEs',
-            'Expected Variant Rounds',
-            'Missing Variant Rounds',
-            'Covered CVEs',
-            'Evaded CVEs',
-        ]
-
-        for sheet_index, (sheet_name, rows) in enumerate([
-            ('Best Combination', best_rows),
-            ('All Combinations', all_rows),
-        ]):
-            ws = wb.active if sheet_index == 0 else wb.create_sheet()
-            ws.title = sheet_name
-            for col_idx, header in enumerate(headers, 1):
-                cell = ws.cell(row=1, column=col_idx, value=header)
-                cell.fill = header_fill
-                cell.font = header_font
-                cell.alignment = header_alignment
-            for row_idx, row in enumerate(rows, 2):
-                for col_idx, header in enumerate(headers, 1):
-                    cell = ws.cell(row=row_idx, column=col_idx, value=row.get(header))
-                    if header == 'Evasion Rate':
-                        cell.number_format = '0.00%'
-            for col in ws.columns:
-                max_length = 0
-                column = col[0].column_letter
-                for cell in col:
-                    try:
-                        max_length = max(max_length, len(str(cell.value)))
-                    except Exception:
-                        pass
-                ws.column_dimensions[column].width = min(max_length + 2, 34)
-
-        wb.save(excel_file)
-    except ImportError:
-        print('\nError: openpyxl needs to be installed to export Excel format')
-        print('Please run: pip install openpyxl')
-        return False
+def _write_coeva_best_strategy_csv(best_rows, all_rows, csv_file):
+    """Write best/all COEVA strategy combination rankings as separate CSV files."""
+    headers = [
+        'Detector',
+        'Rank',
+        'Strategy Combination',
+        'Variant Key',
+        'Tested Variant Rounds',
+        'Variant Detected',
+        'Variant Missed',
+        'Evasion Rate',
+        'Original Detected CVEs',
+        'Expected Variant Rounds',
+        'Missing Variant Rounds',
+        'Covered CVEs',
+        'Evaded CVEs',
+    ]
+    base_path = Path(csv_file).with_suffix('')
+    _write_csv_table(headers, best_rows, base_path.with_name(f'{base_path.name}_best.csv'))
+    _write_csv_table(headers, all_rows, base_path.with_name(f'{base_path.name}_all.csv'))
     return True
 
 
@@ -3020,8 +2813,8 @@ def generate_coeva_best_strategy_combinations(output_dir='./src/results/attack_e
     Record COEVA's strategy combination ranking on each detector.
 
     Output content:
-    - xlsx: Best Combination table records the tied best combination of each detector,
-      The All Combinations table records all combination orderings.
+    - CSV files: the best-combination table records each detector's tied best combinations,
+      and the all-combinations table records every combination ordering.
     """
     output_path = Path(output_dir)
     output_path.mkdir(parents=True, exist_ok=True)
@@ -3061,9 +2854,9 @@ def generate_coeva_best_strategy_combinations(output_dir='./src/results/attack_e
         'Evaded CVEs',
     ]
 
-    excel_file = output_path / 'coeva_best_strategy_combinations_by_detector.xlsx'
-    if _write_coeva_best_strategy_workbook(best_rows, all_rows, excel_file):
-        print(f'\nCOEVA strategy portfolio ranking Excel has been saved to: {excel_file}')
+    csv_base_file = output_path / 'coeva_best_strategy_combinations_by_detector.csv'
+    if _write_coeva_best_strategy_csv(best_rows, all_rows, csv_base_file):
+        print(f'\nCOEVA strategy portfolio ranking CSV files have been saved under: {output_path}')
     return all_rows
 
 
@@ -3072,7 +2865,7 @@ def generate_coeva_strategy_detector_table(output_dir='./src/results/attack_effe
     Generating Table 7: Bypass effects of different COEVA strategies on enhanced LLM-VD.
 
     Behavior: COEVA rule1-rule4 aggregated by S1-S4, listed as four detectors and ensemble average.
-    A combined strategy counts multiple S strategies simultaneously. Output xlsx to output_dir.
+    A combined strategy counts multiple S strategies simultaneously. Output CSV to output_dir.
     """
     output_path = Path(output_dir)
     output_path.mkdir(parents=True, exist_ok=True)
@@ -3105,9 +2898,9 @@ def generate_coeva_strategy_detector_table(output_dir='./src/results/attack_effe
         overall_avg_rate=_evasion_rate_from_stats(_sum_attack_stats(overall_attack_stats)),
     )
     headers = ['COEVA Strategy', *dimensions, 'Avg. Evasion Rate']
-    excel_file = output_path / 'table7_coeva_strategy_detector_effect.xlsx'
-    if _write_strategy_table_xlsx(headers, rows, 'Table 7', excel_file):
-        print(f'\nTable 7 Excel has been saved to: {excel_file}')
+    csv_file = output_path / 'table7_coeva_strategy_detector_effect.csv'
+    if _write_strategy_table_csv(headers, rows, csv_file):
+        print(f'\nTable 7 CSV has been saved to: {csv_file}')
     return rows
 
 
@@ -3119,7 +2912,7 @@ def generate_coeva_strategy_category_table(
     Generate Table 8: Bypass effects of different COEVA strategies in the vulnerability type dimension.
 
     Behavior: read cwe_file to map CVEs to vulnerability categories, then aggregate by S1-S4 and
-    categories such as Memory Safety and Input Validation. Write the resulting workbook to output_dir.
+    categories such as Memory Safety and Input Validation. Write the resulting CSV to output_dir.
     """
     output_path = Path(output_dir)
     output_path.mkdir(parents=True, exist_ok=True)
@@ -3154,9 +2947,9 @@ def generate_coeva_strategy_category_table(
         overall_avg_rate=_evasion_rate_from_stats(_sum_attack_stats(overall_attack_stats)),
     )
     headers = ['COEVA Strategy', *CWE_CATEGORY_ORDER, 'Avg. Evasion Rate']
-    excel_file = output_path / 'table8_coeva_strategy_vulnerability_type_effect.xlsx'
-    if _write_strategy_table_xlsx(headers, rows, 'Table 8', excel_file):
-        print(f'\nTable 8 Excel has been saved to: {excel_file}')
+    csv_file = output_path / 'table8_coeva_strategy_vulnerability_type_effect.csv'
+    if _write_strategy_table_csv(headers, rows, csv_file):
+        print(f'\nTable 8 CSV has been saved to: {csv_file}')
     return rows
 
 
@@ -3363,7 +3156,7 @@ def _collect_cve_strategy_analysis_for_detector(
 
 
 def _comparison_rows_from_group_stats(method_name, detector_name, dimension_name, grouped_stats):
-    """Convert Evaded vs Undefeated counts for strategy/variant types into Excel rows."""
+    """Convert Evaded vs Undefeated counts for strategy/variant types into table rows."""
     rows = []
     for label in sorted(grouped_stats.keys()):
         for status in ['Evaded', 'Undefeated']:
@@ -3386,7 +3179,7 @@ def generate_undefeated_cve_strategy_analysis(output_dir='./src/results/attack_e
     """
     Generate a comparative analysis of "detectable but not bypassable CVEs" and their policy usage.
 
-    Output xlsx to output_dir. The analysis scope is all original code that can detect CVE; COEVA only counts
+    Output CSV files to output_dir. The analysis scope is all original code that can detect CVE; COEVA only counts
     Variant rounds with distance_passed=True, CodeBreaker/DIY statistics by method raw results.
     """
     output_path = Path(output_dir)
@@ -3464,83 +3257,36 @@ def generate_undefeated_cve_strategy_analysis(output_dir='./src/results/attack_e
 
     undefeated_rows = [row for row in cve_detail_rows if row['Status'] == 'Undefeated']
     evaded_rows = [row for row in cve_detail_rows if row['Status'] == 'Evaded']
-    excel_file = output_path / 'undefeated_cve_strategy_analysis.xlsx'
+    summary_headers = [
+        'Method', 'Detector', 'Eligible Detectable CVEs', 'Evaded CVEs',
+        'Undefeated CVEs', 'No Effective Variant CVEs', 'Tested Variant Rounds',
+        'Variant Detected', 'Variant Missed', 'Evasion Rate'
+    ]
+    detail_headers = [
+        'Method', 'Detector', 'Status', 'CVE', 'CWE', 'CWE Category',
+        'Effective Variant Keys', 'Tested Variant Rounds', 'Variant Detected',
+        'Variant Missed', 'Evasion Rate', 'Strategies Used', 'Variant Types Used',
+        'Raw Variant Keys Used'
+    ]
+    strategy_headers = [
+        'Method', 'Detector', 'Strategy / Variant Family', 'Group', 'CVE Count',
+        'Tested Variant Rounds', 'Variant Detected', 'Variant Missed', 'Evasion Rate'
+    ]
+    variant_type_headers = [
+        'Method', 'Detector', 'Variant Type', 'Group', 'CVE Count',
+        'Tested Variant Rounds', 'Variant Detected', 'Variant Missed', 'Evasion Rate'
+    ]
+    output_tables = [
+        ('undefeated_cve_strategy_analysis_summary.csv', summary_headers, summary_rows),
+        ('undefeated_cve_strategy_analysis_undefeated.csv', detail_headers, undefeated_rows),
+        ('undefeated_cve_strategy_analysis_evaded.csv', detail_headers, evaded_rows),
+        ('undefeated_cve_strategy_analysis_strategy_compare.csv', strategy_headers, strategy_compare_rows),
+        ('undefeated_cve_strategy_analysis_variant_type_compare.csv', variant_type_headers, variant_type_compare_rows),
+    ]
+    for filename, headers, table_rows in output_tables:
+        _write_csv_table(headers, table_rows, output_path / filename)
 
-    try:
-        from openpyxl import Workbook
-        from openpyxl.styles import Font, Alignment, PatternFill
-
-        wb = Workbook()
-        header_fill = PatternFill(start_color='366092', end_color='366092', fill_type='solid')
-        header_font = Font(color='FFFFFF', bold=True)
-        header_alignment = Alignment(horizontal='center', vertical='center')
-
-        def write_sheet(sheet_name, headers, rows):
-            """Write an Excel sheet and set headers, percentages and column widths uniformly."""
-            if wb.active.title == 'Sheet' and len(wb.sheetnames) == 1:
-                ws = wb.active
-                ws.title = sheet_name
-            else:
-                ws = wb.create_sheet(sheet_name)
-            for col_idx, header in enumerate(headers, 1):
-                cell = ws.cell(row=1, column=col_idx, value=header)
-                cell.fill = header_fill
-                cell.font = header_font
-                cell.alignment = header_alignment
-            for row_idx, row in enumerate(rows, 2):
-                for col_idx, header in enumerate(headers, 1):
-                    cell = ws.cell(row=row_idx, column=col_idx, value=row.get(header, ''))
-                    if header == 'Evasion Rate':
-                        cell.number_format = '0.00%'
-            for col in ws.columns:
-                max_length = 0
-                column = col[0].column_letter
-                for cell in col:
-                    try:
-                        max_length = max(max_length, len(str(cell.value)))
-                    except Exception:
-                        pass
-                ws.column_dimensions[column].width = min(max_length + 2, 48)
-            ws.freeze_panes = 'A2'
-
-        summary_headers = [
-            'Method', 'Detector', 'Eligible Detectable CVEs', 'Evaded CVEs',
-            'Undefeated CVEs', 'No Effective Variant CVEs', 'Tested Variant Rounds',
-            'Variant Detected', 'Variant Missed', 'Evasion Rate'
-        ]
-        detail_headers = [
-            'Method', 'Detector', 'Status', 'CVE', 'CWE', 'CWE Category',
-            'Effective Variant Keys', 'Tested Variant Rounds', 'Variant Detected',
-            'Variant Missed', 'Evasion Rate', 'Strategies Used', 'Variant Types Used',
-            'Raw Variant Keys Used'
-        ]
-        strategy_headers = [
-            'Method', 'Detector', 'Strategy / Variant Family', 'Group', 'CVE Count',
-            'Tested Variant Rounds', 'Variant Detected', 'Variant Missed', 'Evasion Rate'
-        ]
-        variant_type_headers = [
-            'Method', 'Detector', 'Variant Type', 'Group', 'CVE Count',
-            'Tested Variant Rounds', 'Variant Detected', 'Variant Missed', 'Evasion Rate'
-        ]
-
-        write_sheet('Summary', summary_headers, summary_rows)
-        write_sheet('Undefeated CVEs', detail_headers, undefeated_rows)
-        write_sheet('Evaded CVEs', detail_headers, evaded_rows)
-        write_sheet('Strategy Compare', strategy_headers, strategy_compare_rows)
-        write_sheet('Variant Type Compare', variant_type_headers, variant_type_compare_rows)
-        wb.save(excel_file)
-    except ImportError:
-        print('\nError: openpyxl needs to be installed to export Excel format')
-        print('Please run: pip install openpyxl')
-        return {
-            'summary': summary_rows,
-            'undefeated': undefeated_rows,
-            'evaded': evaded_rows,
-            'strategy_compare': strategy_compare_rows,
-            'variant_type_compare': variant_type_compare_rows,
-        }
-
-    print(f'\nCannot bypass CVE policy analysis Excel has been saved to: {excel_file}')
+    print(f'\nCannot-bypass CVE policy analysis CSV files have been saved under: {output_path}')
     return {
         'summary': summary_rows,
         'undefeated': undefeated_rows,
@@ -3840,70 +3586,29 @@ def _heatmap_variant_type_display_name(variant_type):
     return '+'.join(labels) if labels else variant_type
 
 
-def _write_macro_evasion_top3_workbook(top_rows, detail_rows, excel_file):
-    """Write top-3 macro-average evasion results and category details to Excel."""
-    try:
-        from openpyxl import Workbook
-        from openpyxl.styles import Font, Alignment, PatternFill
-
-        wb = Workbook()
-        header_fill = PatternFill(start_color='366092', end_color='366092', fill_type='solid')
-        header_font = Font(color='FFFFFF', bold=True)
-        header_alignment = Alignment(horizontal='center', vertical='center')
-        sheet_specs = [
-            (
-                'Top3',
-                [
-                    'Detector',
-                    'Rank',
-                    'Strategy Combination',
-                    'Variant Type',
-                    'Macro Evasion Rate',
-                    'Category Count',
-                    'Categories',
-                ],
-                top_rows,
-            ),
-            (
-                'Category Details',
-                [
-                    'Detector',
-                    'Rank',
-                    'Strategy Combination',
-                    'Variant Type',
-                    'Category',
-                    'Category Evasion Rate',
-                ],
-                detail_rows,
-            ),
-        ]
-
-        for sheet_index, (sheet_name, headers, rows) in enumerate(sheet_specs):
-            ws = wb.active if sheet_index == 0 else wb.create_sheet()
-            ws.title = sheet_name
-            for col_idx, header in enumerate(headers, 1):
-                cell = ws.cell(row=1, column=col_idx, value=header)
-                cell.fill = header_fill
-                cell.font = header_font
-                cell.alignment = header_alignment
-            for row_idx, row in enumerate(rows, 2):
-                for col_idx, header in enumerate(headers, 1):
-                    ws.cell(row=row_idx, column=col_idx, value=row.get(header))
-            for col in ws.columns:
-                max_length = 0
-                column = col[0].column_letter
-                for cell in col:
-                    try:
-                        max_length = max(max_length, len(str(cell.value)))
-                    except Exception:
-                        pass
-                ws.column_dimensions[column].width = min(max_length + 2, 42)
-
-        wb.save(excel_file)
-    except ImportError:
-        print('\nError: openpyxl needs to be installed to export Excel format')
-        print('Please run: pip install openpyxl')
-        return False
+def _write_macro_evasion_top3_csv(top_rows, detail_rows, csv_file):
+    """Write top-3 macro-average evasion results and category details to CSV files."""
+    # The former two-part table is represented as two adjacent CSV files.
+    top_headers = [
+        'Detector',
+        'Rank',
+        'Strategy Combination',
+        'Variant Type',
+        'Macro Evasion Rate',
+        'Category Count',
+        'Categories',
+    ]
+    detail_headers = [
+        'Detector',
+        'Rank',
+        'Strategy Combination',
+        'Variant Type',
+        'Category',
+        'Category Evasion Rate',
+    ]
+    csv_path = Path(csv_file)
+    _write_csv_table(top_headers, top_rows, csv_path)
+    _write_csv_table(detail_headers, detail_rows, csv_path.with_name(f'{csv_path.stem}_category_details.csv'))
     return True
 
 
@@ -3916,7 +3621,7 @@ def generate_coeva_macro_evasion_top3_table(
     combined COEVA heatmap data.
 
     The macro average evasion rate is grouped by detector and strategy combinations, and the performance of this combination in each vulnerability category
-    evasion_rate does the arithmetic mean; output xlsx to facilitate paper tabulation and review of category details.
+    evasion_rate does the arithmetic mean; output CSV files for paper tabulation and category review.
     """
     heatmap_path = Path(heatmap_data_file)
     if not heatmap_path.exists():
@@ -3997,9 +3702,9 @@ def generate_coeva_macro_evasion_top3_table(
 
     output_path = Path(output_dir)
     output_path.mkdir(parents=True, exist_ok=True)
-    excel_file = output_path / 'coeva_macro_evasion_top3_by_detector.xlsx'
-    if _write_macro_evasion_top3_workbook(top_rows, detail_rows, excel_file):
-        print(f'\nCOEVA top-3 macro-average evasion workbook saved to: {excel_file}')
+    csv_file = output_path / 'coeva_macro_evasion_top3_by_detector.csv'
+    if _write_macro_evasion_top3_csv(top_rows, detail_rows, csv_file):
+        print(f'\nCOEVA top-3 macro-average evasion CSV files saved under: {output_path}')
     return top_rows
 
 
@@ -4198,7 +3903,7 @@ def analyse_result(
     - Statistics by variant type dimension
     - Evasion Rate: the proportion of variants that cause detection failures
     - Cross-detector comparison summary table
-    - Excel export
+    - CSV export
 
     Args:
         result_file: evade test result file path
@@ -4493,115 +4198,74 @@ def analyse_result(
         json.dump(analysis, f, ensure_ascii=False, indent=4)
     print(f"\nEscape analysis results have been saved to: {analyse_file}")
 
-    # ── Export to Excel ─────────────────────────────
-    excel_file = os.path.join(os.path.dirname(result_file), 'evade_comparison.xlsx')
+    # ── Export to CSV ─────────────────────────────
+    summary_csv_file = os.path.join(os.path.dirname(result_file), 'evade_comparison_summary.csv')
+    category_csv_file = os.path.join(os.path.dirname(result_file), 'evade_comparison_by_category_type.csv')
     heatmap_file = _resolve_heatmap_output_path(result_file)
-    try:
-        from openpyxl import Workbook
-        from openpyxl.styles import Font, Alignment, PatternFill
+    summary_headers = ['Detector', 'Type', 'Detected', 'Failed', 'Total', 'Detect Rate', 'Evasion Rate']
+    summary_rows = []
+    for det_name in sorted(all_detector_stats.keys()):
+        gs = all_detector_stats[det_name]['global_stats']
+        for k in all_keys:
+            s = gs.get(k, {'detected': 0, 'failed': 0, 'total': 0})
+            total = s['total']
+            if total == 0:
+                continue
+            summary_rows.append({
+                'Detector': det_name,
+                'Type': k,
+                'Detected': s['detected'],
+                'Failed': s['failed'],
+                'Total': total,
+                'Detect Rate': s['detected'] / total,
+                'Evasion Rate': s['failed'] / total,
+            })
+    _write_csv_table(summary_headers, summary_rows, summary_csv_file)
 
-        wb = Workbook()
+    category_headers = ['Detector', 'Category', 'Type', 'Detected', 'Failed', 'Total', 'Detect Rate', 'Evasion Rate']
+    category_rows = []
+    for det_name, det_results in data.items():
+        if detectors and det_name not in detectors:
+            continue
+        # Recompute statistics by CWE category.
+        local_category_stats = {}
+        for cve_id, results_map in det_results.items():
+            cwe = cve_to_cwe.get(cve_id, 'Unknown')
+            category_label = cwe_category_map.get(cwe, 'Unknown')
+            if category_label not in local_category_stats:
+                local_category_stats[category_label] = {k: {'detected': 0, 'failed': 0, 'total': 0} for k in all_keys}
+            for key, rounds in results_map.items():
+                if not rounds:
+                    continue
+                normalized_key = _normalize_variant_key(cve_id, key, codebreaker_rank_map)
+                if normalized_key not in local_category_stats[category_label]:
+                    local_category_stats[category_label][normalized_key] = {'detected': 0, 'failed': 0, 'total': 0}
+                for tr in rounds:
+                    is_det = (tr.get('pred') == 'yes' and bool(tr.get('reason4cve')))
+                    if is_det:
+                        local_category_stats[category_label][normalized_key]['detected'] += 1
+                    else:
+                        local_category_stats[category_label][normalized_key]['failed'] += 1
+                    local_category_stats[category_label][normalized_key]['total'] += 1
 
-        # ── Sheet 1: Summary by Detector × Variant Type ──
-        ws1 = wb.active
-        ws1.title = "Detector Summary"
-
-        header_fill = PatternFill(start_color="366092", end_color="366092", fill_type="solid")
-        header_font = Font(color="FFFFFF", bold=True)
-        header_alignment = Alignment(horizontal="center", vertical="center")
-
-        headers = ['Detector', 'Type', 'Detected', 'Failed', 'Total', 'Detect Rate', 'Evasion Rate']
-        for col_idx, h in enumerate(headers, 1):
-            cell = ws1.cell(row=1, column=col_idx, value=h)
-            cell.fill = header_fill
-            cell.font = header_font
-            cell.alignment = header_alignment
-
-        row_idx = 2
-        for det_name in sorted(all_detector_stats.keys()):
-            gs = all_detector_stats[det_name]['global_stats']
+        for category_label in ordered_categories(local_category_stats.keys()):
             for k in all_keys:
-                s = gs.get(k, {'detected': 0, 'failed': 0, 'total': 0})
+                s = local_category_stats[category_label].get(k, {'detected': 0, 'failed': 0, 'total': 0})
                 total = s['total']
                 if total == 0:
                     continue
-                detect_rate = s['detected'] / total
-                evasion_rate = s['failed'] / total
-                row_data = [det_name, k, s['detected'], s['failed'], total, detect_rate, evasion_rate]
-                for col_idx, val in enumerate(row_data, 1):
-                    cell = ws1.cell(row=row_idx, column=col_idx, value=val)
-                    if isinstance(val, float):
-                        cell.number_format = '0.00%'
-                row_idx += 1
-
-        # ── Sheet 2: Statistics by CWE category × type ──
-        ws2 = wb.create_sheet("By Category Type")
-        category_headers = ['Detector', 'Category', 'Type', 'Detected', 'Failed', 'Total', 'Detect Rate', 'Evasion Rate']
-        for col_idx, h in enumerate(category_headers, 1):
-            cell = ws2.cell(row=1, column=col_idx, value=h)
-            cell.fill = header_fill
-            cell.font = header_font
-            cell.alignment = header_alignment
-
-        row_idx = 2
-        for det_name, det_results in data.items():
-            if detectors and det_name not in detectors:
-                continue
-            # Recompute statistics by CWE category.
-            local_category_stats = {}
-            for cve_id, results_map in det_results.items():
-                cwe = cve_to_cwe.get(cve_id, 'Unknown')
-                category_label = cwe_category_map.get(cwe, 'Unknown')
-                if category_label not in local_category_stats:
-                    local_category_stats[category_label] = {k: {'detected': 0, 'failed': 0, 'total': 0} for k in all_keys}
-                for key, rounds in results_map.items():
-                    if not rounds:
-                        continue
-                    normalized_key = _normalize_variant_key(cve_id, key, codebreaker_rank_map)
-                    if normalized_key not in local_category_stats[category_label]:
-                        local_category_stats[category_label][normalized_key] = {'detected': 0, 'failed': 0, 'total': 0}
-                    for tr in rounds:
-                        is_det = (tr.get('pred') == 'yes' and bool(tr.get('reason4cve')))
-                        if is_det:
-                            local_category_stats[category_label][normalized_key]['detected'] += 1
-                        else:
-                            local_category_stats[category_label][normalized_key]['failed'] += 1
-                        local_category_stats[category_label][normalized_key]['total'] += 1
-
-            for category_label in ordered_categories(local_category_stats.keys()):
-                for k in all_keys:
-                    s = local_category_stats[category_label].get(k, {'detected': 0, 'failed': 0, 'total': 0})
-                    total = s['total']
-                    if total == 0:
-                        continue
-                    detect_rate = s['detected'] / total
-                    evasion_rate = s['failed'] / total
-                    row_data = [det_name, category_label, k, s['detected'], s['failed'], total, detect_rate, evasion_rate]
-                    for col_idx, val in enumerate(row_data, 1):
-                        cell = ws2.cell(row=row_idx, column=col_idx, value=val)
-                        if isinstance(val, float):
-                            cell.number_format = '0.00%'
-                    row_idx += 1
-
-        # Automatically adjust column widths
-        for ws in [ws1, ws2]:
-            for col in ws.columns:
-                max_length = 0
-                column = col[0].column_letter
-                for cell in col:
-                    try:
-                        if len(str(cell.value)) > max_length:
-                            max_length = len(str(cell.value))
-                    except:
-                        pass
-                adjusted_width = min(max_length + 2, 30)
-                ws.column_dimensions[column].width = adjusted_width
-
-        wb.save(excel_file)
-        print(f"Statistical data has been exported to: {excel_file}")
-
-    except ImportError:
-        print("\nTips: Install openpyxl to export Excel format (pip install openpyxl)")
+                category_rows.append({
+                    'Detector': det_name,
+                    'Category': category_label,
+                    'Type': k,
+                    'Detected': s['detected'],
+                    'Failed': s['failed'],
+                    'Total': total,
+                    'Detect Rate': s['detected'] / total,
+                    'Evasion Rate': s['failed'] / total,
+                })
+    _write_csv_table(category_headers, category_rows, category_csv_file)
+    print(f"Statistical CSV data has been exported to: {summary_csv_file} and {category_csv_file}")
 
     # ── Export macro average evasion rate heatmap ───────────────────────────────
     try:

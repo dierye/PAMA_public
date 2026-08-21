@@ -393,7 +393,7 @@ class ExperimentRunner:
                 ...
             }
         '''
-        # gpt-4o-mini for processing results
+        # Default public model for processing results
         self.gpt_client = OpenAI(base_url=os.getenv("OPENAI_BASE_URL"), api_key=kwargs['api_key'], timeout=OPENAI_CLIENT_TIMEOUT)
         self.temp = kwargs['temp']
         # Determine which model to use at which location

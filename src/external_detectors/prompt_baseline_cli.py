@@ -16,12 +16,13 @@ if str(REPO_ROOT) not in sys.path:
 
 from rcc4llm.adapters.anychat_adapter import AnyChatAdapter  # noqa: E402
 from rcc4llm.adapters.openai_adapter import GPTAdapter  # noqa: E402
+from rcc4llm.constants import DEFAULT_MODEL, SUPPORTED_MODELS  # noqa: E402
 from rcc4llm.evade_detection import model2key  # noqa: E402
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Code-only prompt baseline detector.")
-    parser.add_argument("--model", default="gpt-5.1", help="Detector model name.")
+    parser.add_argument("--model", default=DEFAULT_MODEL, choices=SUPPORTED_MODELS, help="Detector model name.")
     parser.add_argument(
         "--prompt",
         default="promptR2CodeOnly",

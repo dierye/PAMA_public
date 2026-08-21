@@ -229,7 +229,7 @@ def test_robustness(
         test_rounds: number of test rounds per code/variant (default 2)
         temperature: LLM temperature parameter, used for internal result parsing (default 0.0)
         gen_by_self: Use the detector's model for generation when True; otherwise
-            use gpt-4.1
+            use the default public model
         mutate_when_reason_missing: Fall back to desc when pred='yes' but
             reason4cve is empty
 
@@ -324,7 +324,7 @@ def test_original_code_only(
         configs,
         detect_multi_round,
         GPTAdapter,
-        gpt4o_model,
+        handle_model,
         cheap_key,
         handler_key,
         OPENAI_CLIENT_TIMEOUT,
@@ -378,7 +378,7 @@ def test_original_code_only(
 
     # Reuse multi-round detection and parsing, but persist only original-code results.
     handle_adapter = GPTAdapter(configs['temp'])
-    handle_adapter.prepare(model=gpt4o_model, api_key=cheap_key)
+    handle_adapter.prepare(model=handle_model, api_key=cheap_key)
     handle_adapter.gpt_client = OpenAI(
         base_url=os.getenv("OPENAI_BASE_URL"),
         api_key=handler_key,
@@ -427,7 +427,7 @@ def analyze_results(
     - Evasion Rate/Detect Rate calculation
     - Multidimensional statistics (Overall, by CWE, by Variant Type)
     - Summary of metrics across detectors
-    - Excel result export
+    - CSV result export
 
     Args:
         result_path: test result JSON file path (output file of test_robustness)

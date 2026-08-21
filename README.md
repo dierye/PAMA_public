@@ -94,6 +94,9 @@ export OPENAI_API_KEY_NORMAL="..."
 export OPENAI_BASE_URL="https://api.openai.com/v1"
 ```
 
+The public scripts default to `gpt-5.4` and accept only the following model
+IDs: `gpt-5.4`, `deepseek-v4-flash`, `glm-4.7`, and `qwen3.7-plus`.
+
 External detector locations default to sibling directories of this repository
 and can be overridden:
 
@@ -116,7 +119,7 @@ Run selected comparison detectors:
 python src/run_comparison_tools.py \
   --dataset /path/to/authorized_dataset.json \
   --tools prompt_baseline,struct_grace,rag_det,jitvul \
-  --model gpt-5.1 \
+  --model gpt-5.4 \
   --test-rounds 2 \
   --no-confirm-between-tools
 ```
@@ -128,7 +131,7 @@ python src/run_external_generator_evaluation.py \
   --generator-dir /path/to/authorized_variant_files \
   --generators codebreaker,diy \
   --tools all \
-  --model gpt-5.1 \
+  --model gpt-5.4 \
   --test-rounds 2
 ```
 
@@ -166,16 +169,15 @@ Use this artifact only for authorized research, defensive evaluation, and
 improving vulnerability detectors. Do not use it to attack systems or evade
 security controls without permission.
 
-## Acknowledgments and third-party code
+## Acknowledgments
 
 Parts of PAMA's LLM evaluation framework are adapted from
 [SecLLMHolmes](https://github.com/ai4cloudops/SecLLMHolmes). We thank the
 SecLLMHolmes authors and contributors for publicly releasing their framework
 for systematic evaluation of LLM-based vulnerability detection.
 
-SecLLMHolmes is licensed under GPL-3.0. The adapted files, upstream revision,
-and PAMA modifications are documented in
-[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+SecLLMHolmes is licensed under GPL-3.0. The complete GPL-3.0 license text is
+included in [`LICENSE`](LICENSE).
 
 ## Citation
 

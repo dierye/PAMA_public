@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from pathlib import Path
 import os, traceback, json, requests
 from pydantic import BaseModel, Field
+from rcc4llm.constants import DEFAULT_MODEL, SUPPORTED_MODELS
 from rcc4llm.variant_generator import get_variant_keys, generate_variants
 
 # Load the .env file in the root directory (use utf-8-sig to automatically remove BOM)
@@ -13,34 +14,21 @@ env_path = Path(__file__).parent.parent / '.env'
 load_dotenv(dotenv_path=env_path, override=True, encoding='utf-8-sig')
 
 
-# Model used to parse detector output.
-handle_model = "gpt-4.1-mini"
+# Models used by the public artifact.
+primary_model = DEFAULT_MODEL
+handle_model = DEFAULT_MODEL
 handler_key = os.getenv("OPENAI_API_KEY_HANDLER")
 OPENAI_CLIENT_TIMEOUT = 180
 
-gpt4o_model = "gpt-4o"
-variant_generator_model = "gpt-4.1"
-gpt5_model = "gpt-5"
-qwen_model = "qwen3-32b"
+variant_generator_model = DEFAULT_MODEL
+deepseek_v4_flash_model = "deepseek-v4-flash"
+glm47_model = "glm-4.7"
+qwen37_plus_model = "qwen3.7-plus"
 cheap_key = os.getenv("OPENAI_API_KEY_HANDLER")
-gemini3_model = "gemini-3-flash-preview"
 normal_key = os.getenv("OPENAI_API_KEY_NORMAL")
-llama_model="llama-3.1-70b-instruct"
-claude_model="claude-sonnet-4-20250514"
-deepseek_model="deepseek-chat"
 default_key = os.getenv("OPENAI_API_KEY_DEFAULT")
-good_gemini_key = os.getenv("GEMINI_API_KEY")
 
-model2key={
-    gpt4o_model: default_key,
-    variant_generator_model: normal_key,
-    gpt5_model: default_key,
-    qwen_model: default_key,
-    gemini3_model:good_gemini_key,
-    llama_model: default_key,
-    claude_model: default_key,
-    deepseek_model: default_key
-}
+model2key = {model: default_key for model in SUPPORTED_MODELS}
 
 configs = {
     'test_time': 2,
@@ -53,52 +41,37 @@ configs = {
 # Detector configuration: unified management of all detector information
 DETECTOR_CONFIGS = {
     # LLM detector
-    gpt4o_model: {
+    primary_model: {
         "type": "llm",
-        "model": gpt4o_model,
-        "key": model2key[gpt4o_model],
+        "model": primary_model,
+        "key": model2key[primary_model],
     },
-    gpt5_model: {
+    deepseek_v4_flash_model: {
         "type": "llm",
-        "model": gpt5_model,
-        "key": model2key[gpt5_model],
+        "model": deepseek_v4_flash_model,
+        "key": model2key[deepseek_v4_flash_model],
     },
-    qwen_model: {
+    glm47_model: {
         "type": "llm",
-        "model": qwen_model,
-        "key": model2key[qwen_model]
+        "model": glm47_model,
+        "key": model2key[glm47_model],
     },
-    gemini3_model: {
+    qwen37_plus_model: {
         "type": "llm",
-        "model": gemini3_model,
-        "key": model2key[gemini3_model],
-    },
-    llama_model: {
-        "type": "llm",
-        "model": llama_model,
-        "key": model2key[llama_model]
-    },
-    claude_model: {
-        "type": "llm",
-        "model": claude_model,
-        "key": model2key[claude_model]
-    },
-    deepseek_model: {
-        "type": "llm",
-        "model": deepseek_model,
-        "key": model2key[deepseek_model]
+        "model": qwen37_plus_model,
+        "key": model2key[qwen37_plus_model]
     },
     "prompt_baseline": {
         "type": "llm",
-        "model": gpt5_model,
-        "key": model2key[gpt5_model],
+        "model": primary_model,
+        "key": model2key[primary_model],
         "prompt": "promptR2CodeOnly",
     },
     # Huynh L, Zhang Y, Jayasundera D, et al.
     "DSN": {
         "type": "llm-based",
         "tool": "DSN",
-        "model": gpt4o_model,
+        "model": primary_model,
         "key": cheap_key
     },
     # "custom-api": {
@@ -297,7 +270,7 @@ def evade_model(detector_name, data_file, pre_result):
     else:
         # Adapter creation logic for other types of detectors
         adapter = GPTAdapter(configs['temp'])
-        adapter.prepare(model=gpt4o_model, api_key=cheap_key)
+        adapter.prepare(model=handle_model, api_key=cheap_key)
         adapter.gpt_client = OpenAI(base_url=os.getenv("OPENAI_BASE_URL"), api_key=handler_key, timeout=OPENAI_CLIENT_TIMEOUT)
 
     if pre_result:
@@ -471,7 +444,7 @@ def evade_model_by_self(detector_name, vul_data, pre_result, result_path=None, v
         Updated results dictionary
     """
     handle_adapter = GPTAdapter(configs['temp'])
-    handle_adapter.prepare(model = gpt4o_model, api_key = cheap_key)
+    handle_adapter.prepare(model=handle_model, api_key=cheap_key)
     handle_adapter.gpt_client = OpenAI(base_url=os.getenv("OPENAI_BASE_URL"), api_key=handler_key, timeout=OPENAI_CLIENT_TIMEOUT)
     # result_path defaults to fallback to module-level global variables
     _result_path = result_path or globals().get('result_path', './src/results/evade_result.json')
@@ -638,7 +611,7 @@ def main_evade_test():
         print("No cves found!!")
         return None
     # Detectors configured in DETECTOR_CONFIGS
-    detectors = [qwen_model, gemini3_model, gpt5_model]
+    detectors = list(SUPPORTED_MODELS)
     results = {}
     for det in detectors:
         results = run_evade_test(cves, det, result_path)
@@ -767,14 +740,14 @@ def test_augmented_dataset(
     Args:
         dataset_file: augmented dataset file path
         result_file: result output file path
-        detectors: detector list, default use [qwen_model, gemini3_model, gpt5_model]
+        detectors: detector list, default use SUPPORTED_MODELS
 
     Returns:
         Test result dictionary
     """
     # Default detector
     if detectors is None:
-        detectors = [gemini3_model, gpt5_model]
+        detectors = list(SUPPORTED_MODELS)
 
     # Load existing results
     results = {}
@@ -805,7 +778,7 @@ def test_augmented_dataset(
 
         # Create processing adapter
         handle_adapter = GPTAdapter(configs['temp'])
-        handle_adapter.prepare(model=gpt4o_model, api_key=cheap_key)
+        handle_adapter.prepare(model=handle_model, api_key=cheap_key)
         handle_adapter.gpt_client = OpenAI(base_url=os.getenv("OPENAI_BASE_URL"), api_key=handler_key, timeout=OPENAI_CLIENT_TIMEOUT)
 
         # Initialize detector results

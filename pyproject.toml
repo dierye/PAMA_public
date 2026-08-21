@@ -18,7 +18,6 @@ dependencies = [
     "rouge_score",
     "tree-sitter-languages",
     "requests",
-    "openpyxl",
     "matplotlib",
 ]
 

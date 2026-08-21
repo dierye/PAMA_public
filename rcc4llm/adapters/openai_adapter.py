@@ -34,7 +34,7 @@ class GPTAdapter(LLMAdapter):
             api_key=kwargs['api_key'],
             timeout=OPENAI_CHAT_TIMEOUT,
         )
-        self.model = kwargs['model'] # e.g. "gpt-3.5-turbo", "gpt-4" (API name of the model)
+        self.model = kwargs['model'] # API name of the model
 
     def chat(self, **kwargs):
         # Prepare messages.
