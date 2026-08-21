@@ -8,6 +8,7 @@ import os
 import json
 import itertools
 import csv
+import re
 from pathlib import Path
 
 
@@ -493,6 +494,7 @@ def _normalize_variant_key(cve_id, key, codebreaker_rank_map):
     """Normalize the original variant keys to keys suitable for analytical display."""
     if key == "code":
         return key
+    key = _base_coeva_variant_key(key)
     if key.startswith("rule"):
         parts = key.split("_")
         if all(part.startswith("rule") and part[4:].isdigit() for part in parts):
@@ -501,6 +503,13 @@ def _normalize_variant_key(cve_id, key, codebreaker_rank_map):
                 return f"single_{suffixes[0]}"
             return "combo_" + "_".join(suffixes)
     return codebreaker_rank_map.get(cve_id, {}).get(key, key)
+
+
+def _base_coeva_variant_key(variant_key):
+    """Strip the per-combination trial suffix from a COEVA variant key."""
+    if not isinstance(variant_key, str):
+        return variant_key
+    return re.sub(r'__trial_\d+$', '', variant_key)
 
 
 def analyse_result(

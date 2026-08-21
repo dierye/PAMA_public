@@ -211,7 +211,8 @@ def test_robustness(
     1. Use the detector to conduct multiple rounds of detection on the original vulnerable code.
     2. If the target vulnerability is detected, generate adversarial variants
        from non-empty subsets of the four transformation rules.
-    3. Evaluate each variant for multiple rounds.
+    3. For each strategy combination, generate test_rounds independent trial
+       variants and evaluate each trial once.
     4. Save complete results and support resuming interrupted evaluations.
 
     Args:
@@ -226,7 +227,8 @@ def test_robustness(
         result_path: test result JSON output path
                      Default: ./robustness_results/{detector_name}_result.json
         variants_dir: directory where variant cache files are stored (default is the same directory as result_path)
-        test_rounds: number of test rounds per code/variant (default 2)
+        test_rounds: independent generation-and-test trials per strategy combination;
+            also used as original-code detection attempts (default 2)
         temperature: LLM temperature parameter, used for internal result parsing (default 0.0)
         gen_by_self: Use the detector's model for generation when True; otherwise
             use the default public model
@@ -279,7 +281,7 @@ def test_robustness(
     print(f"RCC4LLM robustness test")
     print(f"{'='*60}")
     print(f"Detector: {detector_name}")
-    print(f"Number of test rounds: {test_rounds}")
+    print(f"Variant trials per strategy combination: {test_rounds}")
     print(f"Number of vulnerability samples: {len(vul_data)}")
     print(f"Result path: {result_path}")
     print(f"Variant cache: {variants_dir}")

@@ -122,21 +122,24 @@ For each eligible CVE sample, the pipeline works as follows:
 
 1. Test the original vulnerable function with the selected detector.
 2. Continue only when the original target vulnerability is detected.
-3. Generate one candidate variant for each non-empty transformation-rule
-   combination in `src/tools/rules.json`. With four rule families, this gives
-   15 strategy-combination variants per CVE.
+3. For each non-empty transformation-rule combination in
+   `src/tools/rules.json`, generate `--test-rounds` independently sampled
+   trial variants. With four rule families, there are 15 strategy
+   combinations per CVE.
 4. Apply syntax, distance, and vulnerability-retention checks where the
    configured analysis requires them.
-5. Test each generated strategy-combination variant independently with the
-   detector. The result is stored under that variant key, such as `rule1`,
-   `rule1_rule3`, or `rule1_rule2_rule3_rule4`.
+5. Test each generated strategy-combination trial independently with the
+   detector. Multi-trial result keys are stored as `rule1__trial_1`,
+   `rule1__trial_2`, `rule1_rule3__trial_1`, and so on; single-trial runs keep
+   the base key such as `rule1`.
 6. Aggregate results by CVE, detector, strategy combination, and rule family
    for Tables 5-7 and the COEVA heatmaps.
 
-`--test-rounds` controls repeated detector attempts for each individual code
-sample: the original code and each generated strategy-combination variant are
-tested independently for that many attempts. It does not replace the 15
-strategy-combination variants with repeated tests of a single variant.
+`--test-rounds` controls how many independent variants are generated and
+tested for each strategy combination. For example, `--test-rounds 2` generates
+two independently sampled variants for `rule1`, two for `rule1_rule3`, and so
+on. The original code is also detected that many times to determine
+eligibility, but each generated trial variant is tested once.
 
 ## Reproducing evaluation runs
 

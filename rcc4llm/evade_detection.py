@@ -4,7 +4,7 @@ from rcc4llm.tools.result_analyzer import analyze_augmented_result, analyse_resu
 from openai import OpenAI
 from dotenv import load_dotenv
 from pathlib import Path
-import os, traceback, json, requests
+import os, traceback, json, requests, re
 from pydantic import BaseModel, Field
 from rcc4llm.constants import DEFAULT_MODEL, SUPPORTED_MODELS
 from rcc4llm.variant_generator import get_variant_keys, generate_variants
@@ -225,11 +225,19 @@ def _merge_regenerated_filtered_variants(
 
     merged_variants = dict(regenerated_variants)
     merged_distance = dict(new_cve_distance)
+    regenerated_base_keys = {
+        _base_coeva_variant_key(key)
+        for key in merged_variants
+        if key != 'code'
+    }
     for variant_type, variant_code in old_variants.items():
-        if variant_type == 'code' or variant_code is not None:
-            merged_variants[variant_type] = variant_code
-            if variant_type in old_cve_distance:
-                merged_distance[variant_type] = old_cve_distance[variant_type]
+        if variant_type == 'code' or variant_code is None:
+            continue
+        if _base_coeva_variant_key(variant_type) in regenerated_base_keys:
+            continue
+        merged_variants[variant_type] = variant_code
+        if variant_type in old_cve_distance:
+            merged_distance[variant_type] = old_cve_distance[variant_type]
 
     all_variants = _load_json_dict(variants_path)
     all_variants[cve] = merged_variants
@@ -242,6 +250,62 @@ def _merge_regenerated_filtered_variants(
         json.dump(all_distance_records, f, ensure_ascii=False, indent=4)
 
     return merged_variants, all_distance_records
+
+
+def _base_coeva_variant_key(variant_key):
+    """Strip the per-combination trial suffix from a COEVA variant key."""
+    if not isinstance(variant_key, str):
+        return variant_key
+    return re.sub(r'__trial_\d+$', '', variant_key)
+
+
+def _coeva_variant_trial_index(variant_key):
+    """Return the numeric trial index encoded in a COEVA variant key."""
+    if not isinstance(variant_key, str):
+        return 1
+    match = re.search(r'__trial_(\d+)$', variant_key)
+    return int(match.group(1)) if match else 1
+
+
+def _has_required_variant_trials(cve_variants, expected_trials):
+    """Check whether cached variants contain enough independently generated trials per strategy combination."""
+    if not isinstance(cve_variants, dict):
+        return False
+    expected_trials = max(1, int(expected_trials or 1))
+    _, _, expected_combinations = get_variant_keys()
+    trial_counts = {combo: 0 for combo in expected_combinations}
+    for variant_key, variant_code in cve_variants.items():
+        if variant_key == 'code' or not variant_code:
+            continue
+        base_key = _base_coeva_variant_key(variant_key)
+        if base_key in trial_counts:
+            trial_counts[base_key] += 1
+    return all(count >= expected_trials for count in trial_counts.values())
+
+
+def _select_required_variant_trials(cve_variants, expected_trials):
+    """Keep exactly the requested number of trial variants for every COEVA strategy combination."""
+    if not isinstance(cve_variants, dict):
+        return cve_variants
+    expected_trials = max(1, int(expected_trials or 1))
+    _, _, expected_combinations = get_variant_keys()
+    grouped = {combo: [] for combo in expected_combinations}
+    for variant_key, variant_code in cve_variants.items():
+        if variant_key == 'code' or not variant_code:
+            continue
+        base_key = _base_coeva_variant_key(variant_key)
+        if base_key in grouped:
+            grouped[base_key].append((variant_key, variant_code))
+
+    selected = {'code': cve_variants.get('code')}
+    for combo in expected_combinations:
+        trial_items = sorted(
+            grouped[combo],
+            key=lambda item: (_coeva_variant_trial_index(item[0]), item[0]),
+        )
+        for variant_key, variant_code in trial_items[:expected_trials]:
+            selected[variant_key] = variant_code
+    return selected
 
 def evade_model(detector_name, data_file, pre_result):
     """
@@ -499,16 +563,24 @@ def evade_model_by_self(detector_name, vul_data, pre_result, result_path=None, v
         distance_records = _load_json_dict(distance_path)
         if os.path.exists(variants_path):
             variants = json.load(open(variants_path, 'r', encoding='utf-8'))
-        # If it already exists, use it directly
+        # If it already exists and contains the requested number of independent trials, use it directly.
         cve_variants = variants.get(cve)
         previous_cve_variants = None
         previous_distance_records = None
+        regenerated_variants = False
         if _has_filtered_null_variant(cve_variants, distance_records, cve):
             print(f"[Filter] {cve} has filtered variants without code. Regenerating variants for ablation testing.")
             previous_cve_variants = cve_variants
             previous_distance_records = distance_records
             cve_variants = None
+        elif cve_variants and not _has_required_variant_trials(cve_variants, configs['test_time']):
+            print(
+                f"[Generation] {cve} cache does not contain "
+                f"{configs['test_time']} trial(s) for every strategy combination. Regenerating."
+            )
+            cve_variants = None
         if not cve_variants:
+            regenerated_variants = True
             # Otherwise, the default is to use a specialized generation model to generate code variants.
             gen_model = variant_generator_model
             if configs['gen_by_self']:
@@ -522,7 +594,14 @@ def evade_model_by_self(detector_name, vul_data, pre_result, result_path=None, v
             gen_adapter.prepare(model=gen_model, api_key=model2key[gen_model])
             gen_adapter.gpt_client = OpenAI(base_url=os.getenv("OPENAI_BASE_URL"), api_key=handler_key, timeout=OPENAI_CLIENT_TIMEOUT)
 
-            cve_variants = generate_variants(gen_adapter, cve, row['code'], vul_reason, variants_path)
+            cve_variants = generate_variants(
+                gen_adapter,
+                cve,
+                row['code'],
+                vul_reason,
+                variants_path,
+                trials=configs['test_time'],
+            )
             distance_records = _load_json_dict(distance_path)
             if previous_cve_variants is not None:
                 cve_variants, distance_records = _merge_regenerated_filtered_variants(
@@ -535,6 +614,19 @@ def evade_model_by_self(detector_name, vul_data, pre_result, result_path=None, v
                     distance_records,
                 )
 
+        cve_variants = _select_required_variant_trials(cve_variants, configs['test_time'])
+        valid_variant_keys = {
+            variant_key
+            for variant_key, variant_code in cve_variants.items()
+            if variant_key != 'code' and variant_code
+        }
+        for existing_key in list(result4cve.keys()):
+            if existing_key in {'code', 'original'} or existing_key in valid_variant_keys:
+                continue
+            if regenerated_variants:
+                print(f"[Refresh] Removing stale variant result {cve}/{existing_key}.")
+            result4cve.pop(existing_key, None)
+
         for variant_type, variant_code in cve_variants.items():
             distance_meta = _get_distance_meta(distance_records, cve, variant_type)
             if variant_type in result4cve:
@@ -545,7 +637,7 @@ def evade_model_by_self(detector_name, vul_data, pre_result, result_path=None, v
                     print(f"[Skip] {variant_type} has no generated code.")
                     continue
                 if variant_type not in result4cve:
-                    result4code = detect_multi_round(detector_name, row, configs['test_time'], handle_adapter, variant_code, detector_fn=detector_fn)
+                    result4code = detect_multi_round(detector_name, row, 1, handle_adapter, variant_code, detector_fn=detector_fn)
                     result4cve[variant_type] = _annotate_rounds_with_distance(result4code, distance_meta)
         model_result[cve] = result4cve
         # Save each piece of data after testing

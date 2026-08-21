@@ -169,8 +169,8 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=2,
         help=(
-            "Detection attempts per original sample and per generated "
-            "strategy-combination variant."
+            "Independent generation-and-test trials per strategy combination; "
+            "also used as original-code detection attempts."
         ),
     )
     parser.add_argument("--timeout", type=int, default=None, help="Override per-detector timeout.")
@@ -294,6 +294,7 @@ def run_one_tool(
         "variants_dir": str(variants_dir),
         "log_path": str(log_path),
         "test_rounds": test_rounds,
+        "variant_trials_per_strategy_combination": test_rounds,
         "timeout": timeout,
         "original_only": original_only,
         "extra_args": extra_args,

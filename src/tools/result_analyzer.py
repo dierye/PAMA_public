@@ -501,6 +501,7 @@ def _normalize_variant_key(cve_id, key, codebreaker_rank_map):
     """Normalize the original variant keys to keys suitable for analytical display."""
     if key == "code":
         return key
+    key = _base_coeva_variant_key(key)
     if key.startswith("rule"):
         parts = key.split("_")
         if all(part.startswith("rule") and part[4:].isdigit() for part in parts):
@@ -509,6 +510,13 @@ def _normalize_variant_key(cve_id, key, codebreaker_rank_map):
                 return f"single_{suffixes[0]}"
             return "combo_" + "_".join(suffixes)
     return codebreaker_rank_map.get(cve_id, {}).get(key, key)
+
+
+def _base_coeva_variant_key(variant_key):
+    """Strip the per-combination trial suffix from a COEVA variant key."""
+    if not isinstance(variant_key, str):
+        return variant_key
+    return re.sub(r'__trial_\d+$', '', variant_key)
 
 
 def _is_target_vulnerability_detected(test_round):
@@ -717,8 +725,17 @@ def _coeva_best_variant_keys_for_detector(cve_results):
             continue
         if not any(_is_target_vulnerability_detected(test_round) for test_round in original_rounds):
             continue
-        if best_variant_key in results_map:
-            selected[cve_id] = {best_variant_key}
+        selected_keys = {
+            variant_key
+            for variant_key, rounds in results_map.items()
+            if (
+                variant_key not in original_keys
+                and isinstance(rounds, list)
+                and _base_coeva_variant_key(variant_key) == best_variant_key
+            )
+        }
+        if selected_keys:
+            selected[cve_id] = selected_keys
     return selected
 
 
@@ -1888,7 +1905,7 @@ def _variant_key_in_allowed_set(allowed_keys):
     allowed_keys = set(allowed_keys)
 
     def include_variant(_cve_id, variant_key):
-        return variant_key in allowed_keys
+        return variant_key in allowed_keys or _base_coeva_variant_key(variant_key) in allowed_keys
     return include_variant
 
 
@@ -2557,7 +2574,7 @@ def _strategy_labels_for_variant(variant_key):
 
     For example, rule1_rule3_rule4 will be included in S1, S3, and S4 at the same time.
     """
-    parts = variant_key.split('_')
+    parts = _base_coeva_variant_key(variant_key).split('_')
     rules = set(part for part in parts if part.startswith('rule'))
     return [label for label, rule in COEVA_STRATEGIES if rule in rules]
 
@@ -2675,8 +2692,9 @@ def _strategy_combination_display_name(variant_key):
     For example, rule1_rule3 will appear as S1+S3; unrecognized keys retain the original variant_key.
     It is convenient to troubleshoot abnormal keys in the result file.
     """
-    labels = _strategy_labels_for_variant(variant_key)
-    return '+'.join(labels) if labels else variant_key
+    base_key = _base_coeva_variant_key(variant_key)
+    labels = _strategy_labels_for_variant(base_key)
+    return '+'.join(labels) if labels else base_key
 
 
 def _compute_coeva_strategy_combination_stats(cve_results, expected_rounds=2):
@@ -2716,7 +2734,8 @@ def _compute_coeva_strategy_combination_stats(cve_results, expected_rounds=2):
             if not _strategy_labels_for_variant(variant_key):
                 continue
 
-            bucket = stats.setdefault(variant_key, {
+            base_variant_key = _base_coeva_variant_key(variant_key)
+            bucket = stats.setdefault(base_variant_key, {
                 'tested_variants': 0,
                 'variant_detected': 0,
                 'variant_missed': 0,
