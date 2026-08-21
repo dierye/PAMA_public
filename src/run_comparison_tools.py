@@ -164,7 +164,15 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--output-dir", default=str(DEFAULT_OUTPUT_DIR), help="Directory for all outputs.")
     parser.add_argument("--dataset", default=None, help="Dataset JSON path. Defaults to src/tmp/selected_cve.json.")
-    parser.add_argument("--test-rounds", type=int, default=2, help="RCC4LLM test rounds.")
+    parser.add_argument(
+        "--test-rounds",
+        type=int,
+        default=2,
+        help=(
+            "Detection attempts per original sample and per generated "
+            "strategy-combination variant."
+        ),
+    )
     parser.add_argument("--timeout", type=int, default=None, help="Override per-detector timeout.")
     parser.add_argument("--limit", type=int, default=None, help="Only run the first N CVE samples.")
     parser.add_argument("--dns-method", default="DYNAMIC", help="DNS prompt method.")

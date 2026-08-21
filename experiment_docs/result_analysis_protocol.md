@@ -16,6 +16,11 @@ prediction == "yes" and target-vulnerability reason is non-empty
 Attack-effect statistics first restrict evaluation to CVEs whose original
 code is detected under this rule.
 
+For COEVA, each non-empty transformation-rule combination produces a separate
+candidate variant and a separate result key. A "variant round" in the public
+tables means one detector attempt on one such independently generated
+strategy-combination variant.
+
 ## Table 5: overall attack effect
 
 `src/results/attack_effect/table5_attack_effect_comparison__table_5.csv` reports:

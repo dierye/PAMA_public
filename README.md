@@ -113,6 +113,31 @@ The public calibration and evaluation datasets are available under `data/`.
 To run on a different corpus, supply an authorized dataset with fields `cve`,
 `cwe`, `desc`, and `code`, then pass its path with `--dataset`.
 
+## PAMA/COEVA evaluation workflow
+
+The primary workflow in this artifact is the PAMA/COEVA comparison-detector
+pipeline, implemented by `src/run_comparison_tools.py`.
+
+For each eligible CVE sample, the pipeline works as follows:
+
+1. Test the original vulnerable function with the selected detector.
+2. Continue only when the original target vulnerability is detected.
+3. Generate one candidate variant for each non-empty transformation-rule
+   combination in `src/tools/rules.json`. With four rule families, this gives
+   15 strategy-combination variants per CVE.
+4. Apply syntax, distance, and vulnerability-retention checks where the
+   configured analysis requires them.
+5. Test each generated strategy-combination variant independently with the
+   detector. The result is stored under that variant key, such as `rule1`,
+   `rule1_rule3`, or `rule1_rule2_rule3_rule4`.
+6. Aggregate results by CVE, detector, strategy combination, and rule family
+   for Tables 5-7 and the COEVA heatmaps.
+
+`--test-rounds` controls repeated detector attempts for each individual code
+sample: the original code and each generated strategy-combination variant are
+tested independently for that many attempts. It does not replace the 15
+strategy-combination variants with repeated tests of a single variant.
+
 ## Reproducing evaluation runs
 
 Run selected comparison detectors:
@@ -127,6 +152,10 @@ python src/run_comparison_tools.py \
 ```
 
 Evaluate externally generated variants:
+
+This is a separate compatibility path for pre-generated external artifacts; it
+does not define the primary PAMA/COEVA strategy-combination generation flow
+described above.
 
 ```bash
 python src/run_external_generator_evaluation.py \

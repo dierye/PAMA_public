@@ -42,6 +42,13 @@ PAMA generates all 15 non-empty combinations of the four transformation rules
 defined in `src/tools/rules.json`. Rule combinations are not filtered by
 per-CVE applicability.
 
+Each generated strategy-combination variant is evaluated independently. For
+example, `rule1`, `rule2`, `rule1_rule2`, and
+`rule1_rule2_rule3_rule4` are separate variant keys with separate detector
+calls and separate result entries. Repeating a detector call on one variant is
+not used as a substitute for generating and testing the other strategy
+combinations.
+
 The public runner defaults to `gpt-5.4` and accepts only these model IDs:
 `gpt-5.4`, `deepseek-v4-flash`, `glm-4.7`, and `qwen3.7-plus`.
 
@@ -76,7 +83,7 @@ Useful options:
 | `--tools` | Comma-separated tool keys, or `all` |
 | `--dataset` | Input dataset JSON path |
 | `--model` | Model name passed to detector adapters |
-| `--test-rounds` | Detection attempts per code sample |
+| `--test-rounds` | Detection attempts per original code sample and per generated strategy-combination variant |
 | `--timeout` | Override the per-detector timeout |
 | `--limit` | Evaluate only the first N dataset entries |
 | `--original-only` | Evaluate original code without generating variants |
