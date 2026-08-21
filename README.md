@@ -17,7 +17,8 @@ This release includes:
 - comparison-detector and external-generator evaluation entry points;
 - variant generation, syntax validation, and distance-filtering logic;
 - prompt templates and the four transformation rules;
-- the selected evaluation datasets used by the public aggregate results;
+- the profiling, calibration, and evaluation datasets used by the public
+  aggregate results;
 - one aggregate COEVA per-CVE result summary;
 - generalized-core-model summaries;
 - the CSV tables corresponding to Tables 5–7 and supplemental aggregate
@@ -32,6 +33,7 @@ internal experiment logs are intentionally not included in this release.
 
 ```text
 data/
+  profiling_dataset.json          Profiling set
   calibration_dataset.json        Calibration dataset
   evaluation_dataset.json         Evaluation dataset
 rcc4llm/                         Installable evaluation framework
@@ -157,6 +159,7 @@ The main artifact mapping is:
 | Cross-detector transfer | `src/results/cross_effect/` |
 | Distribution anomaly analysis | `src/results/distribution_anomaly/` |
 | Evidence-channel inference | `src/results/perception_mode/evidence_channel_paper_table.csv` |
+| Profiling set | `data/profiling_dataset.json` |
 | Calibration dataset | `data/calibration_dataset.json` |
 | Evaluation dataset | `data/evaluation_dataset.json` |
 
