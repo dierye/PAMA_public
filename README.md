@@ -64,8 +64,8 @@ src/
 Python 3.10 or newer is required; Python 3.11 is recommended.
 
 ```bash
-git clone https://github.com/dierye/PAMA.git
-cd PAMA
+unzip artifact.zip
+cd artifact
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
