@@ -113,34 +113,6 @@ The public calibration and evaluation datasets are available under `data/`.
 To run on a different corpus, supply an authorized dataset with fields `cve`,
 `cwe`, `desc`, and `code`, then pass its path with `--dataset`.
 
-## PAMA/COEVA evaluation workflow
-
-The primary workflow in this artifact is the PAMA/COEVA comparison-detector
-pipeline, implemented by `src/run_comparison_tools.py`.
-
-For each eligible CVE sample, the pipeline works as follows:
-
-1. Test the original vulnerable function with the selected detector.
-2. Continue only when the original target vulnerability is detected.
-3. For each non-empty transformation-rule combination in
-   `src/tools/rules.json`, generate `--test-rounds` independently sampled
-   trial variants. With four rule families, there are 15 strategy
-   combinations per CVE.
-4. Apply syntax, distance, and vulnerability-retention checks where the
-   configured analysis requires them.
-5. Test each generated strategy-combination trial independently with the
-   detector. Multi-trial result keys are stored as `rule1__trial_1`,
-   `rule1__trial_2`, `rule1_rule3__trial_1`, and so on; single-trial runs keep
-   the base key such as `rule1`.
-6. Aggregate results by CVE, detector, strategy combination, and rule family
-   for Tables 5-7 and the COEVA heatmaps.
-
-`--test-rounds` controls how many independent variants are generated and
-tested for each strategy combination. For example, `--test-rounds 2` generates
-two independently sampled variants for `rule1`, two for `rule1_rule3`, and so
-on. The original code is also detected that many times to determine
-eligibility, but each generated trial variant is tested once.
-
 ## Reproducing evaluation runs
 
 Run selected comparison detectors:
