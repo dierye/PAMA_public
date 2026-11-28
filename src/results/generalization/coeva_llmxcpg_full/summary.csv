@@ -1,0 +1,4 @@
+model,core_model,model_label,tool,detector_name,variant_key,eligible_cves,generated_variants,distance_passed_variants,tested_variants,evaded_variants,detected_variants,evasion_rate,status,test_rounds,timeout_seconds,elapsed_seconds
+llmxcpg,llmxcpg,llmxcpg,struct_grace,grace_detector,rule1_rule2_rule3,32,32,32,32,24,8,0.75,success,2,180,19557.745
+llmxcpg,llmxcpg,llmxcpg,rag_det,vulrag_detector,rule2_rule3_rule4,0,0,0,0,0,0,,success,2,360,907.344
+llmxcpg,llmxcpg,llmxcpg,jitvul,jitvul_detector,rule1_rule2_rule3,24,24,19,19,10,9,0.526316,success,2,240,8148.031

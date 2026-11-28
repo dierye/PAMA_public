@@ -1,0 +1,5 @@
+Method,Attacked CVEs,Candidates per CVE,Query Calls per CVE,Pre-analysis Tokens (total),Generation Tokens per CVE,Avg Tokens per Attack,Query Calls (total),Total Tokens,Struct-GRACE Evaded CVEs,Struct-GRACE Tokens per Success,RAG-Det Evaded CVEs,RAG-Det Tokens per Success,JITVul Evaded CVEs,JITVul Tokens per Success
+DIY,60,12,12,0,31403.8,31403.8,720,1884228,21,89725,22,85647,1,1884228
+CodeBreaker,60,21,7,0,19884.7,19884.7,420,1193082,9,132565,11,108462,14,85220
+FPA,60,12,12,1680000,33343.8,61343.8,720,3680628,14,262902,9,408959,12,306719
+COEVA,60,1,21,0,33625.7,33625.7,1260,2017541,17,118679,19,106186,18,112086

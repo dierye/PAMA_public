@@ -157,9 +157,11 @@ The main artifact mapping is:
 | Table 5 | `src/results/attack_effect/table5_attack_effect_comparison__table_5.csv` |
 | Table 6 | `src/results/attack_effect/table6_validation_ablation.csv` |
 | Table 7 | `src/results/attack_effect/table7_coeva_strategy_detector_effect.csv` |
+| Attack cost comparison | `src/results/attack_effect/table5b_attack_cost_comparison.csv` |
 | COEVA heatmaps | `src/results/attack_effect/heatmaps/COEVA/` |
 | Aggregate COEVA CVE summary | `src/results/comparison_tools/cve_analyse.json` |
 | Core-model generalization | `src/results/generalization/coeva_best_core_models/` |
+| Core-model generalization (llmxcpg, full context) | `src/results/generalization/coeva_llmxcpg_full/` |
 | Cross-detector transfer | `src/results/cross_effect/` |
 | Distribution anomaly analysis | `src/results/distribution_anomaly/` |
 | Evidence-channel inference | `src/results/perception_mode/evidence_channel_paper_table.csv` |

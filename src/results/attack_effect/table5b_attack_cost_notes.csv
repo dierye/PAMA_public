@@ -1,0 +1,10 @@
+Item,Explanation
+Data source,Consistent with table5_attack_effect_comparison.xlsx: DIY=src/external_generators/diy_variants.json, CodeBreaker=src/external_generators/codebreaker_variants.json, FPA=src/external_generators/fpa_variants.json, COEVA=best variant per detector from comparison_tools/*/variants; success counts taken directly from table5 Evaded CVEs.
+Attacked CVEs,Number of original CVEs participating in attacks (60), consistent with table5 Original CVEs.
+Candidates per CVE,Number of candidate variants generated per CVE: DIY 12 combinations, CodeBreaker real requests accumulated across 3 iteration rounds, FPA 12 candidates, COEVA 1 best combination per detector.
+Query Calls,Attacker-side LLM query count: DIY/FPA count one generation query per candidate; CodeBreaker uses real requests recorded in iteration logs; COEVA is 1 generation call plus 20 pre-queries.
+Pre-analysis Tokens,FPA full pre-analysis is 1,680,000 tokens (user-provided), amortized over 60 CVEs; COEVA's 20 pre-queries are estimated from code token count plus an 800-token template overhead and folded into Generation Tokens per CVE.
+Generation Tokens per CVE,Generation-side token cost per CVE: CodeBreaker uses measured prompt/response tokens from records; other methods estimated offline with cl100k_base over original code, prompt template, and variant code.
+Avg Tokens per Attack,Token cost per single attack (generating candidates for one CVE) = generation tokens + amortized pre-analysis tokens.
+Tokens per Success,Average token cost per successful attack = Total Tokens / Evaded CVEs for that detector (table5 scope).
+Limitations,Defender-side detection inference cost is not included; COEVA pre-query single-call token count and DIY/FPA prompt templates are estimates, with constants concentrated at the top of the script for easy replacement.
